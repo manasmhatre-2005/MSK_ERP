@@ -17,6 +17,7 @@ import { formatCurrency, numberToIndianWords } from '../../utils/currency';
 import { EmailSendModal } from '../email/EmailSendModal';
 import { api } from '../../services/api';
 import { InvoiceWatermark } from '../common/InvoiceWatermark';
+import { InvoiceThreeSectionHeader } from '../common/InvoiceThreeSectionHeader';
 
 interface HtBillPrintViewProps {
   invoice: Invoice;
@@ -195,63 +196,32 @@ export const HtBillPrintView: React.FC<HtBillPrintViewProps> = ({
       <InvoiceWatermark />
       <div className="relative z-10 space-y-0">
       {/* ========================================== */}
-      {/* 1. TOP HEADER (QR CODE, MSK BRANDING & TAX INVOICE) */}
-        {/* ========================================== */}
-        <div className="border border-slate-900 grid grid-cols-12 items-center p-2.5 gap-3">
-          {/* QR Code Verification Box (Left) */}
-          <div className="col-span-2 flex flex-col items-center justify-center border border-slate-200 rounded p-1 bg-slate-50/50">
-            <span className="text-[7.5px] font-bold text-slate-800 mb-1 uppercase tracking-tight text-center">
-              Scan to Open Bill
-            </span>
-            {qrDataUrl ? (
-              <img src={qrDataUrl} alt="QR Verification" className="w-14 h-14 object-contain" />
-            ) : (
-              <div className="w-14 h-14 bg-slate-100 flex items-center justify-center text-[8px] text-slate-400">
-                QR Code
-              </div>
-            )}
-            <span className="text-[6.5px] text-slate-500 font-mono mt-0.5">MSK ERP</span>
-          </div>
+      {/* 1. TOP HEADER (THREE-SECTION HEADER & METADATA BAR) */}
+      {/* ========================================== */}
+      <InvoiceThreeSectionHeader
+        companySettings={settings}
+        qrDataUrl={qrDataUrl}
+        invoiceNumber={invoice.invoiceNumber}
+        scanLabel="Scan to Open Bill"
+      />
 
-          {/* MSK Company Branding & Registration (Center-Left) */}
-          <div className="col-span-6 space-y-1">
-            <div className="flex items-center gap-2">
-              <img
-                src={settings?.logoUrl || '/images/msk-logo.png'}
-                alt="MSK Logo"
-                className="h-8 w-auto object-contain bg-white rounded"
-              />
-              <h1 className="text-base font-black tracking-tight text-red-600 uppercase">
-                {settings?.companyName || 'MSK LOGISTIC SOLUTION'}
-              </h1>
-            </div>
-            <p className="text-[9.5px] text-slate-700 leading-snug">
-              {settings?.address || 'OFFICE NO-A-428, 4th FLOOR, BALAJI BHAWAN, PLOT NO-42A, SECTOR 11, CBD BELAPUR, NAVI MUMBAI 400 614.'}
-            </p>
-            <p className="text-[9.5px] font-bold text-slate-900">
-              GSTIN: <span className="font-mono">{settings?.gstin || '27AXWPK4562G1ZX'}</span> | PAN: <span className="font-mono">{settings?.pan || 'AXWPK4562G'}</span>
-            </p>
-            <p className="text-[8.5px] text-slate-500">
-              Email: {settings?.email || 'accounts@msklogisticsolution.com'} | Web: {settings?.website || 'www.msklogisticsolution.com'}
-            </p>
-          </div>
-
-          {/* Tax Invoice Details (Right) */}
-          <div className="col-span-4 text-right space-y-1 pl-2 border-l border-slate-200">
-            <h2 className="text-xl font-black text-slate-950 tracking-tight uppercase">
-              TAX INVOICE
-            </h2>
-            <p className="text-xs font-bold text-slate-900">
-              Invoice No: <span className="font-mono text-red-700 font-black">{invoice.invoiceNumber}</span>
-            </p>
-            <p className="text-[10.5px] text-slate-700">
-              Date: <span className="font-semibold text-slate-900">{formatDate(invoice.invoiceDate)}</span>
-            </p>
-            <p className="text-[10px] font-semibold text-slate-600">
-              Place of Supply: <span className="text-slate-900">{invoice.billToState ? `${invoice.billToState} (Code ${invoice.billToStateCode || '27'})` : 'Maharashtra (Code 27)'}</span>
-            </p>
-          </div>
+      <div className="border-x border-b border-slate-900 bg-slate-50/90 px-3 py-1.5 grid grid-cols-12 items-center text-[10px]">
+        <div className="col-span-3 font-black text-slate-950 uppercase text-xs">
+          TAX INVOICE
         </div>
+        <div className="col-span-3">
+          <span className="text-slate-500 font-bold">Invoice No: </span>
+          <span className="font-mono text-red-700 font-black">{invoice.invoiceNumber}</span>
+        </div>
+        <div className="col-span-3">
+          <span className="text-slate-500 font-bold">Date: </span>
+          <span className="font-semibold text-slate-900">{formatDate(invoice.invoiceDate)}</span>
+        </div>
+        <div className="col-span-3 text-right">
+          <span className="text-slate-500 font-bold">Place of Supply: </span>
+          <span className="font-semibold text-slate-900">{invoice.billToState ? `${invoice.billToState} (Code ${invoice.billToStateCode || '27'})` : 'Maharashtra (Code 27)'}</span>
+        </div>
+      </div>
 
         {/* ========================================== */}
         {/* 2. BILL TO & CONSIGNEE DETAILS (TWO COLUMNS) */}
@@ -330,37 +300,38 @@ export const HtBillPrintView: React.FC<HtBillPrintViewProps> = ({
         </div>
 
         {/* ========================================== */}
-        {/* 3. SECTION 1 — CONTAINER TRACKING, MILESTONES & PERIOD CALCULATIONS */}
+        {/* 3. CONTAINER TRACKING TABLE (NO BANNER HEADING) */}
         {/* ========================================== */}
         <div className="space-y-1">
-          <h3 className="text-xs font-black text-slate-900 uppercase tracking-tight">
-            1. CONTAINER TRACKING, MILESTONES & PERIOD CALCULATIONS
-          </h3>
           <div className="border border-slate-900 overflow-hidden">
             <table className="w-full text-center border-collapse text-[10px]">
               <thead>
                 {/* Super-Header Row */}
                 <tr className="border-b border-slate-900 font-bold text-[9px] uppercase tracking-wider">
-                  <th className="bg-slate-800 text-white p-1 border-r border-slate-700 w-[25%]">
+                  <th className="bg-slate-800 text-white p-1 border-r border-slate-700 w-[5%]">
+                    SR.
+                  </th>
+                  <th className="bg-slate-800 text-white p-1 border-r border-slate-700 w-[22%]">
                     Container Details
                   </th>
                   <th colSpan={4} className="bg-slate-700 text-white p-1 border-r border-slate-600">
                     OPERATIONAL MILESTONE TIMELINE DATES (1 to 4)
                   </th>
                   <th colSpan={3} className="bg-slate-800 text-white p-1">
-                    INCLUSIVE DAYS BREAKDOWN (+1 DAY)
+                    DAYS BREAKDOWN
                   </th>
                 </tr>
                 {/* Column Headers */}
                 <tr className="bg-slate-900 text-white font-bold text-[8.5px] uppercase border-b border-slate-900">
+                  <th className="p-1.5 border-r border-slate-700 w-[5%] text-center">SR.</th>
                   <th className="p-1.5 border-r border-slate-700 text-left pl-2">CONTAINER NO. & SIZE/TYPE</th>
                   <th className="p-1.5 border-r border-slate-700 w-[11%]">1. EMPTY IN DATE</th>
                   <th className="p-1.5 border-r border-slate-700 w-[11%]">2. CARTING DATE</th>
                   <th className="p-1.5 border-r border-slate-700 w-[11%]">3. STUFFING DATE</th>
                   <th className="p-1.5 border-r border-slate-700 w-[11%]">4. LOADED OUT DATE</th>
-                  <th className="p-1.5 border-r border-slate-700 w-[11%]">EMPTY GROUND<br/><span className="text-[7.5px] font-normal text-teal-300">(IN TO STUFF +1)</span></th>
-                  <th className="p-1.5 border-r border-slate-700 w-[11%]">CARTING DAYS<br/><span className="text-[7.5px] font-normal text-teal-300">(CART TO STUFF +1)</span></th>
-                  <th className="p-1.5 w-[11%]">LOADED GROUND<br/><span className="text-[7.5px] font-normal text-teal-300">(STUFF TO OUT +1)</span></th>
+                  <th className="p-1.5 border-r border-slate-700 w-[11%]">EMPTY GROUND<br/><span className="text-[7.5px] font-normal text-teal-300">(DAYS)</span></th>
+                  <th className="p-1.5 border-r border-slate-700 w-[11%]">CARTING DAYS<br/><span className="text-[7.5px] font-normal text-teal-300">(DAYS)</span></th>
+                  <th className="p-1.5 w-[11%]">LOADED GROUND<br/><span className="text-[7.5px] font-normal text-teal-300">(DAYS)</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -371,6 +342,9 @@ export const HtBillPrintView: React.FC<HtBillPrintViewProps> = ({
 
                   return (
                     <tr key={idx} className={idx % 2 === 1 ? 'bg-slate-50/60' : 'bg-white'}>
+                      <td className="p-1.5 border-r border-slate-200 text-center font-bold text-slate-800 text-[10px]">
+                        {idx + 1}
+                      </td>
                       <td className="p-1.5 border-r border-slate-200 text-left pl-2">
                         <div className="font-bold text-slate-950 font-mono text-[11px]">
                           {c.containerNumber}
@@ -414,12 +388,9 @@ export const HtBillPrintView: React.FC<HtBillPrintViewProps> = ({
         </div>
 
         {/* ========================================== */}
-        {/* 4. SECTION 2 — ITEMISED FINANCIAL CHARGE PARTICULARS */}
+        {/* 4. FINANCIAL CHARGE PARTICULARS (NO BANNER HEADING) */}
         {/* ========================================== */}
         <div className="space-y-1">
-          <h3 className="text-xs font-black text-slate-900 uppercase tracking-tight">
-            2. ITEMISED FINANCIAL CHARGE PARTICULARS
-          </h3>
           <div className="border border-slate-900 overflow-hidden">
             <table className="w-full text-left border-collapse text-[10px]">
               <thead>
@@ -509,10 +480,10 @@ export const HtBillPrintView: React.FC<HtBillPrintViewProps> = ({
           {/* Terms & Conditions (Left) */}
           <div className="col-span-7 p-2.5 border-r border-slate-900 space-y-1">
             <h4 className="font-bold text-slate-950 uppercase text-[10px]">Terms & Conditions:</h4>
-            <ol className="list-decimal list-inside space-y-0.5 text-slate-700 text-[9px] leading-relaxed">
+            <ol className="list-decimal list-inside space-y-0.5 text-slate-700 text-[8.5px] leading-relaxed">
               <li>Interest @ 18% p.a. will be levied if payment is not received within 14 credit days.</li>
               <li>All business is transacted subject to standard Freight Forwarders Association Conditions.</li>
-              <li>No claims for discrepancies will be entertained unless notified in writing within 7 days.</li>
+              <li>Please note that this document does not guarantee the delivery of the container or cargo. Delivery is contingent upon completion of customs and other statutory formalities.</li>
             </ol>
           </div>
 

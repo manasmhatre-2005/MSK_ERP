@@ -14,6 +14,7 @@ import { formatCurrency, numberToIndianWords } from '../../utils/currency';
 import { EmailSendModal } from '../email/EmailSendModal';
 import { api } from '../../services/api';
 import { InvoiceWatermark } from '../common/InvoiceWatermark';
+import { InvoiceThreeSectionHeader } from '../common/InvoiceThreeSectionHeader';
 
 interface EmptyContainerPrintViewProps {
   invoice: Invoice;
@@ -177,68 +178,35 @@ export const EmptyContainerPrintView: React.FC<EmptyContainerPrintViewProps> = (
       <InvoiceWatermark />
       <div className="relative z-10 space-y-0">
       {/* ========================================== */}
-      {/* 1. TOP HEADER (QR CODE, MSK BRANDING & TAX INVOICE) */}
+      {/* 1. TOP HEADER (THREE-SECTION HEADER & METADATA BAR) */}
       {/* ========================================== */}
-      <div className="border border-slate-900 grid grid-cols-12 items-center p-2.5 gap-3">
-        {/* QR Code Verification Box (Left) */}
-        <div className="col-span-2 flex flex-col items-center justify-center border border-slate-200 rounded p-1 bg-slate-50/50">
-          <span className="text-[7.5px] font-bold text-slate-800 mb-1 uppercase tracking-tight text-center">
-            Scan to Open Bill
-          </span>
-          {qrDataUrl ? (
-            <img src={qrDataUrl} alt="QR Verification" className="w-14 h-14 object-contain" />
-          ) : (
-            <div className="w-14 h-14 bg-slate-100 flex items-center justify-center text-[8px] text-slate-400">
-              QR Code
-            </div>
-          )}
-          <span className="text-[6.5px] text-slate-500 font-mono mt-0.5">MSK ERP</span>
-        </div>
+      <InvoiceThreeSectionHeader
+        companySettings={settings}
+        qrDataUrl={qrDataUrl}
+        invoiceNumber={invoice.invoiceNumber}
+        scanLabel="Scan to Open Bill"
+      />
 
-        {/* MSK Company Branding & Registration (Center-Left) */}
-        <div className="col-span-6 space-y-1">
-          <div className="flex items-center gap-2">
-            <img
-              src={settings?.logoUrl || '/images/msk-logo.png'}
-              alt="MSK Logo"
-              className="h-8 w-auto object-contain bg-white rounded"
-            />
-            <h1 className="text-base font-black tracking-tight text-red-600 uppercase">
-              {settings?.companyName || 'MSK LOGISTIC SOLUTION'}
-            </h1>
-          </div>
-          <p className="text-[9.5px] text-slate-700 leading-snug">
-            {settings?.address || 'OFFICE NO-A-428, 4th FLOOR, BALAJI BHAWAN, PLOT NO-42A, SECTOR 11, CBD BELAPUR, NAVI MUMBAI 400 614.'}
-          </p>
-          <p className="text-[9.5px] font-bold text-slate-900">
-            GSTIN: <span className="font-mono">{settings?.gstin || '27AXWPK4562G1ZX'}</span> | PAN: <span className="font-mono">{settings?.pan || 'AXWPK4562G'}</span>
-          </p>
-          <p className="text-[8.5px] text-slate-500">
-            Email: {settings?.email || 'accounts@msklogisticsolution.com'} | Web: {settings?.website || 'www.msklogisticsolution.com'}
-          </p>
+      {/* 2. SUBHEADER METADATA BAR */}
+      <div className="border-x border-b border-slate-900 bg-slate-50/90 px-3 py-1.5 grid grid-cols-12 items-center text-[10px]">
+        <div className="col-span-3 font-black text-slate-950 uppercase text-xs">
+          TAX INVOICE
         </div>
-
-        {/* Tax Invoice Details (Right) */}
-        <div className="col-span-4 text-right space-y-1 pl-2 border-l border-slate-200">
-          <h2 className="text-xl font-black text-slate-950 tracking-tight uppercase">
-            TAX INVOICE
-          </h2>
-          <p className="text-xs font-bold text-slate-900">
-            Invoice No: <span className="font-mono text-red-700 font-black">{invoice.invoiceNumber}</span>
-          </p>
-          <p className="text-[10px] text-slate-700">
-            Date: <span className="font-semibold text-slate-900">{formatDate(invoice.invoiceDate)}</span>
-          </p>
-          <p className="text-[9.5px] font-semibold text-slate-600">
-            Place of Supply: <span className="text-slate-900">{placeOfSupply}</span>
-          </p>
+        <div className="col-span-3">
+          <span className="text-slate-500 font-bold">Invoice No: </span>
+          <span className="font-mono text-red-700 font-black">{invoice.invoiceNumber}</span>
+        </div>
+        <div className="col-span-3">
+          <span className="text-slate-500 font-bold">Date: </span>
+          <span className="font-semibold text-slate-900">{formatDate(invoice.invoiceDate)}</span>
+        </div>
+        <div className="col-span-3 text-right">
+          <span className="text-slate-500 font-bold">Place of Supply: </span>
+          <span className="font-semibold text-slate-900">{placeOfSupply}</span>
         </div>
       </div>
 
-      {/* ========================================== */}
-      {/* 2. SUBHEADER METADATA BAR */}
-      {/* ========================================== */}
-      <div className="border border-slate-900 bg-slate-50/80 px-3 py-1.5 grid grid-cols-2 gap-2 text-[10px]">
+      <div className="border-x border-b border-slate-900 bg-white px-3 py-1 grid grid-cols-2 gap-2 text-[10px]">
         <div>
           <span className="text-slate-500 font-bold">EIR / LoLo Receipt: </span>
           <span className="font-mono font-bold text-slate-900">{eir}</span>
@@ -322,58 +290,44 @@ export const EmptyContainerPrintView: React.FC<EmptyContainerPrintViewProps> = (
       </div>
 
       {/* ========================================== */}
-      {/* 5. SECTION 1 — EQUIPMENT TRACKING & OPERATION TIMELINES */}
+      {/* 5. FIRST CONTAINER TABLE (EXACT 6 COLUMNS, NO BANNER HEADING) */}
       {/* ========================================== */}
       <div className="space-y-1">
-        <h3 className="text-xs font-black text-slate-900 uppercase tracking-tight">
-          1. EQUIPMENT TRACKING & OPERATION TIMELINES
-        </h3>
         <div className="border border-slate-900 overflow-hidden">
           <table className="w-full text-center border-collapse text-[10px]">
             <thead>
               <tr className="bg-slate-900 text-white font-bold text-[8.5px] uppercase border-b border-slate-900">
-                <th className="p-1.5 border-r border-slate-700 text-left pl-2 w-[24%]">CONTAINER NO.</th>
-                <th className="p-1.5 border-r border-slate-700 w-[15%]">SIZE / TYPE</th>
-                <th className="p-1.5 border-r border-slate-700 w-[15%]">GATE-IN DATE</th>
-                <th className="p-1.5 border-r border-slate-700 w-[15%]">GATE-OUT DATE</th>
-                <th className="p-1.5 border-r border-slate-700 w-[15%]">FREE DAYS</th>
-                <th className="p-1.5 w-[16%]">STORAGE DAYS</th>
+                <th className="p-1.5 border-r border-slate-700 text-center w-[7%]">SR. NO.</th>
+                <th className="p-1.5 border-r border-slate-700 text-left pl-3 w-[27%]">CONTAINER NUMBER</th>
+                <th className="p-1.5 border-r border-slate-700 text-center w-[14%]">SIZE</th>
+                <th className="p-1.5 border-r border-slate-700 text-center w-[14%]">TYPE</th>
+                <th className="p-1.5 border-r border-slate-700 text-left pl-2 w-[19%]">MT IN CFS</th>
+                <th className="p-1.5 text-left pl-2 w-[19%]">MT OUT CFS</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
               {containers.map((c: any, idx: number) => {
-                let sDays = c.loadedGroundDays;
-                const freeD = c.emptyGroundDays || 3;
-                let chgDays = c.daysAfterCarting;
-
-                if ((sDays === undefined || sDays === null) && c.emptyGateInDate && c.lddOutDate) {
-                  const t1 = new Date(c.emptyGateInDate).getTime();
-                  const t2 = new Date(c.lddOutDate).getTime();
-                  if (!isNaN(t1) && !isNaN(t2) && t2 >= t1) {
-                    sDays = Math.max(0, Math.round((t2 - t1) / (1000 * 3600 * 24)));
-                    chgDays = Math.max(0, sDays - freeD);
-                  }
-                }
-
+                const mtIn = c.mtInCfs || (invoice as any).fromCfs || invoice.portOfLoading || '-';
+                const mtOut = c.mtOutCfs || (invoice as any).toCfs || invoice.portOfDischarge || '-';
                 return (
                   <tr key={idx} className={idx % 2 === 1 ? 'bg-slate-50/60' : 'bg-white'}>
-                    <td className="p-1.5 border-r border-slate-200 text-left pl-2 font-bold font-mono text-slate-950 text-[10.5px]">
+                    <td className="p-1.5 border-r border-slate-200 text-center font-bold text-slate-800 text-[10px]">
+                      {idx + 1}
+                    </td>
+                    <td className="p-1.5 border-r border-slate-200 text-left pl-3 font-bold font-mono text-slate-950 text-[10.5px]">
                       {c.containerNumber}
                     </td>
-                    <td className="p-1.5 border-r border-slate-200 text-slate-800 font-medium">
-                      {c.size || "40'"} {c.type || 'HC (Dry)'}
+                    <td className="p-1.5 border-r border-slate-200 text-slate-800 font-medium text-center">
+                      {c.size || "40 FT"}
                     </td>
-                    <td className="p-1.5 border-r border-slate-200 text-slate-800 font-medium">
-                      {formatDate(c.emptyGateInDate)}
+                    <td className="p-1.5 border-r border-slate-200 text-slate-800 font-medium text-center">
+                      {c.type || 'HC'}
                     </td>
-                    <td className="p-1.5 border-r border-slate-200 text-slate-800 font-medium">
-                      {formatDate(c.lddOutDate)}
+                    <td className="p-1.5 border-r border-slate-200 text-slate-800 text-left pl-2 font-medium">
+                      {mtIn}
                     </td>
-                    <td className="p-1.5 border-r border-slate-200 text-slate-800 font-medium">
-                      {freeD} Days
-                    </td>
-                    <td className="p-1.5 text-teal-800 font-bold">
-                      {sDays ?? 0} Days <span className="text-[9px] font-semibold text-slate-500">(Charge: {chgDays ?? 0}D)</span>
+                    <td className="p-1.5 text-slate-800 text-left pl-2 font-medium">
+                      {mtOut}
                     </td>
                   </tr>
                 );
@@ -384,12 +338,9 @@ export const EmptyContainerPrintView: React.FC<EmptyContainerPrintViewProps> = (
       </div>
 
       {/* ========================================== */}
-      {/* 6. SECTION 2 — ITEMISED TARIFF & FINANCIAL CHARGES */}
+      {/* 6. LOWER TABLE: ITEMISED TARIFF & FINANCIAL CHARGES (NO BANNER HEADING) */}
       {/* ========================================== */}
       <div className="space-y-1">
-        <h3 className="text-xs font-black text-slate-900 uppercase tracking-tight">
-          2. ITEMISED TARIFF & FINANCIAL CHARGES
-        </h3>
         <div className="border border-slate-900 overflow-hidden">
           <table className="w-full text-[10px] border-collapse">
             <thead>
@@ -487,10 +438,10 @@ export const EmptyContainerPrintView: React.FC<EmptyContainerPrintViewProps> = (
           <div className="font-bold text-slate-900 uppercase tracking-tight text-[9.5px]">
             Terms & Conditions:
           </div>
-          <ol className="list-decimal pl-3 space-y-0.5 text-slate-700 text-[9px] leading-relaxed">
+          <ol className="list-decimal pl-3 space-y-0.5 text-slate-700 text-[8.5px] leading-relaxed">
             <li>EIR verification and physical container condition inspection must be acknowledged prior to gate-out.</li>
             <li>Storage slab calculations and yard demurrage accrue according to standard empty depot tariff rules.</li>
-            <li>No claims for discrepancies or damaged equipment will be entertained unless notified in writing within 7 days.</li>
+            <li>Please note that this document does not guarantee the delivery of the container or cargo. Delivery is contingent upon completion of customs and other statutory formalities.</li>
           </ol>
         </div>
 

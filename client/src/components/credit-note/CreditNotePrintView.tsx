@@ -14,6 +14,7 @@ import {
 import { Invoice } from '../../types/index';
 import { formatCurrency, numberToWords } from '../../utils/currency';
 import { InvoiceWatermark } from '../common/InvoiceWatermark';
+import { InvoiceThreeSectionHeader } from '../common/InvoiceThreeSectionHeader';
 import { api } from '../../services/api';
 
 interface CreditNotePrintViewProps {
@@ -142,76 +143,23 @@ export const CreditNotePrintView: React.FC<CreditNotePrintViewProps> = ({
       <InvoiceWatermark />
       <div className="relative z-10 space-y-0">
       {/* 1. Header Box with QR, Company Details, Logos */}
-      <div className="border border-slate-800 grid grid-cols-12 divide-x divide-slate-300">
-              {/* QR Code (Col 1-2: Width 16%) */}
-              <div className="col-span-2 p-2 flex flex-col items-center justify-center text-center bg-slate-50/50">
-                <span className="text-[8px] font-bold uppercase tracking-wider text-slate-700 leading-tight mb-1">
-                  Scan to Open Credit Note
-                </span>
-                {qrDataUrl ? (
-                  <img
-                    src={qrDataUrl}
-                    alt="Scan to Verify Credit Note"
-                    className="w-16 h-16 object-contain border border-slate-200 rounded p-0.5 bg-white shadow-2xs"
-                  />
-                ) : (
-                  <div className="w-16 h-16 bg-slate-200 animate-pulse rounded flex items-center justify-center text-[8px] text-slate-400">
-                    QR
-                  </div>
-                )}
-                <span className="text-[7.5px] text-slate-500 mt-1 flex items-center gap-0.5">
-                  <ShieldCheck className="w-2.5 h-2.5 text-emerald-600 inline" />
-                  Verified
-                </span>
-              </div>
-
-              {/* Company Info (Col 3-9: Width 60%) */}
-              <div className="col-span-8 p-3 text-center flex flex-col justify-center">
-                <h1 className="text-lg font-black text-slate-900 tracking-tight uppercase">
-                  {compName}
-                </h1>
-                <p className="text-[10px] text-slate-600 mt-0.5">
-                  {compAddress}, {compCity} {compPincode}.
-                </p>
-                <p className="text-[9.5px] font-semibold text-slate-800 mt-1">
-                  TAN NO: <span className="font-mono">{compTan}</span> &nbsp;|&nbsp; PAN NO: <span className="font-mono">{compPan}</span> &nbsp;|&nbsp; GST NO: <span className="font-mono font-bold text-slate-900">{compGstin}</span>
-                </p>
-                <p className="text-[9.5px] text-slate-600 mt-0.5">
-                  Email: <span className="text-slate-800">{compEmail}</span> &nbsp;|&nbsp; Mob No: <span className="text-slate-800">{compPhone}</span>
-                </p>
-                <p className="text-[9.5px] font-semibold text-red-600 mt-0.5">
-                  {compWeb}
-                </p>
-              </div>
-
-              {/* Company Logo & ISO Stamp (Col 10-12: Width 24%) */}
-              <div className="col-span-2 p-2 flex flex-col items-center justify-between bg-slate-50/30">
-                <div className="w-full flex justify-center py-1">
-                  <img
-                    src="/images/msk-logo.png"
-                    alt="MSK Logistic Solution"
-                    className="max-h-11 max-w-[90px] object-contain"
-                    onError={(e) => {
-                      // Fallback text if image missing
-                      e.currentTarget.style.display = 'none';
-                    }}
-                  />
-                </div>
-                <div className="w-full flex flex-col items-center py-0.5 border-t border-slate-200">
-                  <img
-                    src="/images/iso-logo.png"
-                    alt="ISO 9001:2015 Certified"
-                    className="w-9 h-9 object-contain"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                  />
-                  <span className="text-[7.5px] font-bold text-slate-700 tracking-tighter mt-0.5">
-                    ISO 9001:2015
-                  </span>
-                </div>
-              </div>
-            </div>
+      <InvoiceThreeSectionHeader
+        companySettings={{
+          companyName: compName,
+          address: compAddress + ', ' + compCity + ' ' + compPincode,
+          gstin: compGstin,
+          pan: compPan,
+          tan: compTan,
+          phone: compPhone,
+          email: compEmail,
+          website: compWeb,
+          logoUrl: '/images/msk-logo.png',
+          isoLogoUrl: '/images/iso-logo.png',
+        }}
+        qrDataUrl={qrDataUrl}
+        invoiceNumber={invoice.invoiceNumber}
+        scanLabel="Scan to Open Credit Note"
+      />
 
             {/* 2. Document Title Banner */}
             <div className="bg-[#1e293b] text-white py-1.5 px-4 text-center border-x border-b border-slate-800">
@@ -406,6 +354,9 @@ export const CreditNotePrintView: React.FC<CreditNotePrintViewProps> = ({
                   </p>
                   <p className="leading-relaxed">
                     3. All credit adjustments are subject to mutual reconciliation of operational accounts.
+                  </p>
+                  <p className="leading-relaxed">
+                    4. Please note that this document does not guarantee the delivery of the container or cargo. Delivery is contingent upon completion of customs and other statutory formalities.
                   </p>
                 </div>
               </div>

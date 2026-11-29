@@ -183,12 +183,13 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
 
   // Terms & Notes
   const [terms, setTerms] = useState(
-    '1. Interest @ 18% p.a. will be levied if payment is not received within 14 credit days.\n2. All business is transacted subject to standard Freight Forwarders Association Conditions.\n3. No claims for discrepancies will be entertained unless notified in writing within 7 days.'
+    '1. Interest @ 18% p.a. will be levied if payment is not received within 14 credit days.\n2. All business is transacted subject to standard Freight Forwarders Association Conditions.\n3. Please note that this document does not guarantee the delivery of the container or cargo. Delivery is contingent upon completion of customs and other statutory formalities.'
   );
 
   // Submission / Loading
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [partyRatesInfo, setPartyRatesInfo] = useState<string | null>(null);
 
   // Load parties, jobs, and settings on open
   useEffect(() => {
@@ -255,6 +256,30 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
       } else {
         setIsInterState(false);
       }
+
+      // Auto-populate party-configured charges / rates
+      api.getPartyCharges(p.id, 'HT_BILL')
+        .then((pCharges) => {
+          if (pCharges && pCharges.length > 0) {
+            setPartyRatesInfo(`Party-specific rates loaded (${pCharges.length} configured charges)`);
+            const count = containers.length || 1;
+            const mappedCharges: ChargeRow[] = pCharges.map((pc, idx) => ({
+              id: `party-ch-${idx + 1}`,
+              srNo: idx + 1,
+              description: pc.chargeName + (pc.description ? ` (${pc.description})` : ''),
+              hsnSacCode: pc.chargeMaster?.hsnSacCode || '996719',
+              rate: pc.rate,
+              quantity: count,
+              amount: Math.round(pc.rate * count * 100) / 100,
+            }));
+            setCharges(mappedCharges);
+          } else {
+            setPartyRatesInfo('Standard tariff applied (No party-specific rates configured)');
+          }
+        })
+        .catch(() => {
+          setPartyRatesInfo(null);
+        });
     }
   };
 
@@ -836,16 +861,16 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
             </div>
           </div>
 
-          {/* 3. Section 1: Container Tracking, Milestones & Period Calculations */}
+          {/* 3. Section 1: Container Tracking & Operational Milestones */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
               <div>
                 <h3 className="font-bold text-slate-900 uppercase text-xs flex items-center gap-1.5">
                   <Box className="w-4 h-4 text-red-600" />
-                  <span>1. Container Tracking, Milestones & Period Calculations</span>
+                  <span>Container Milestones & Operational Tracking</span>
                 </h3>
                 <p className="text-[10px] text-slate-500">
-                  Container event sequence: 1. Empty In &rarr; 2. Carting &rarr; 3. Stuffing &rarr; 4. Loaded Out (Inclusive +1 day calculations).
+                  Container event sequence: 1. Empty In &rarr; 2. Carting &rarr; 3. Stuffing &rarr; 4. Loaded Out.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -874,28 +899,32 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
               <table className="w-full text-left border-collapse text-[11px]">
                 <thead>
                   <tr className="bg-slate-800 text-white font-bold text-[10px] uppercase">
+                    <th className="p-2 border-r border-slate-700 w-12 text-center bg-slate-800">Sr. No.</th>
                     <th className="p-2 border-r border-slate-700 w-48">Container No. & Size/Type</th>
                     <th className="p-2 border-r border-slate-700 w-28 text-center bg-slate-800">1. Empty In Date</th>
                     <th className="p-2 border-r border-slate-700 w-28 text-center bg-slate-800">2. Carting Date</th>
                     <th className="p-2 border-r border-slate-700 w-28 text-center bg-slate-800">3. Stuffing Date</th>
                     <th className="p-2 border-r border-slate-700 w-28 text-center bg-slate-800">4. Loaded Out Date</th>
                     <th className="p-2 border-r border-slate-700 w-24 text-center bg-slate-900">
-                      Empty Days<br/><span className="text-[8px] text-teal-300 font-normal">(In to Stuff +1)</span>
+                      Empty Days<br/><span className="text-[8px] text-teal-300 font-normal">(Days)</span>
                     </th>
                     <th className="p-2 border-r border-slate-700 w-24 text-center bg-slate-900">
-                      Carting Days<br/><span className="text-[8px] text-teal-300 font-normal">(Cart to Stuff +1)</span>
+                      Carting Days<br/><span className="text-[8px] text-teal-300 font-normal">(Days)</span>
                     </th>
                     <th className="p-2 border-r border-slate-700 w-24 text-center bg-slate-900">
-                      Loaded Days<br/><span className="text-[8px] text-teal-300 font-normal">(Stuff to Out +1)</span>
+                      Loaded Days<br/><span className="text-[8px] text-teal-300 font-normal">(Days)</span>
                     </th>
                     <th className="p-2 text-center w-10"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {containers.map((c) => {
+                  {containers.map((c, idx) => {
                     const { emptyDays, cargoDays, loadedDays } = getContainerDays(c);
                     return (
                       <tr key={c.id} className="hover:bg-slate-50/50">
+                        <td className="p-2 border-r border-slate-200 text-center font-bold text-slate-800">
+                          {idx + 1}
+                        </td>
                         <td className="p-2 border-r border-slate-200">
                           <input
                             type="text"
@@ -913,7 +942,7 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
                               onChange={(e) => handleUpdateContainer(c.id, 'size', e.target.value)}
                               className="w-1/2 px-1 py-1 border border-blue-300 rounded text-xs bg-white font-black text-blue-950"
                             >
-                              {CONTAINER_SIZES.map((sz) => (
+                              {['20 FT', '40 FT', '50 FT', '60 FT'].map((sz) => (
                                 <option key={sz} value={sz}>{sz}</option>
                               ))}
                             </select>
@@ -990,7 +1019,7 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
                 </tbody>
                 <tfoot>
                   <tr className="bg-slate-100 font-bold text-[10.5px] border-t border-slate-300">
-                    <td colSpan={5} className="p-2 text-right pr-4 text-slate-700">
+                    <td colSpan={6} className="p-2 text-right pr-4 text-slate-700">
                       Total Calculated Days Across All Containers:
                     </td>
                     <td className="p-2 text-center text-teal-800 font-black font-mono bg-teal-100/60">
@@ -1009,14 +1038,19 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
             </div>
           </div>
 
-          {/* 4. Section 2: Itemised Financial Charge Particulars */}
+          {/* 4. Section 2: Financial Charges & Tariff Particulars */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
               <div>
                 <h3 className="font-bold text-slate-900 uppercase text-xs flex items-center gap-1.5">
                   <Layers className="w-4 h-4 text-red-600" />
-                  <span>2. Itemised Financial Charge Particulars</span>
+                  <span>Financial Charges & Tariff Particulars</span>
                 </h3>
+                {partyRatesInfo && (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                    {partyRatesInfo}
+                  </span>
+                )}
                 <p className="text-[10px] text-slate-500">
                   Select predefined suggestions or add custom charge line items.
                 </p>

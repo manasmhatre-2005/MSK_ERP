@@ -1,6 +1,7 @@
 import {
   User,
   Party,
+  PartyCharge,
   Exporter,
   Job,
   Container,
@@ -99,6 +100,16 @@ export const api = {
     }),
   deleteParty: (id: string) =>
     request<{ message: string }>(`/parties/${id}`, { method: 'DELETE' }),
+
+  getPartyCharges: (partyId: string, billFormat?: string) =>
+    request<PartyCharge[]>(`/parties/${partyId}/charges${billFormat ? `?billFormat=${encodeURIComponent(billFormat)}` : ''}`),
+  savePartyCharge: (partyId: string, data: Partial<PartyCharge>) =>
+    request<PartyCharge>(`/parties/${partyId}/charges`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  deletePartyCharge: (partyId: string, chargeId: string) =>
+    request<{ message: string }>(`/parties/${partyId}/charges/${chargeId}`, { method: 'DELETE' }),
 
   // Exporters
   getExporters: () => request<Exporter[]>('/exporters'),

@@ -10,6 +10,7 @@ import { HtBillPrintView } from '../ht-bill/HtBillPrintView';
 import { EmptyContainerPrintView } from '../empty-container/EmptyContainerPrintView';
 import { ForwardingBillPrintView } from '../forwarding-bill/ForwardingBillPrintView';
 import { InvoiceWatermark } from '../common/InvoiceWatermark';
+import { InvoiceThreeSectionHeader } from '../common/InvoiceThreeSectionHeader';
 
 interface InvoicePrintViewProps {
   invoice: Invoice;
@@ -174,51 +175,13 @@ export const InvoicePrintView: React.FC<InvoicePrintViewProps> = ({
           <div className="bg-white border border-slate-400 shadow-xl print:shadow-none print:border-none p-6 sm:p-8 text-slate-900 text-[11px] leading-tight font-sans w-[820px] min-w-[760px] my-0 space-y-0 relative overflow-hidden print:w-full print:min-w-0" style={{ minHeight: '1080px' }}>
             {/* Subtle Centered Official MSK Logo Watermark (Behind all content) */}
             <InvoiceWatermark />
-        {/* 1. Top Header Box: ISO Logo, Company Heading, MSK Logo */}
-        <div className="border border-slate-800 grid grid-cols-12 items-center p-2 gap-2">
-          {/* ISO 9001:2015 Logo Box (Left) - Framed as in Image 3 */}
-          <div className="col-span-2 flex flex-col items-center justify-center border border-slate-300 rounded-xs p-1 h-20">
-            <img
-              src={isoLogoUrl}
-              alt="ISO 9001:2015 Certified Company"
-              className="h-12 w-auto object-contain"
-              onError={(e) => {
-                (e.target as HTMLElement).style.display = 'none';
-              }}
-            />
-            <span className="text-[8px] font-bold text-slate-800 mt-1 uppercase text-center leading-none">
-              ISO CERTIFIED 9001:2015
-            </span>
-          </div>
-
-          {/* Company Details (Center) */}
-          <div className="col-span-7 text-center space-y-0.5 px-2">
-            <h1 className="text-xl font-black tracking-tight text-slate-950 uppercase">
-              {companyName}
-            </h1>
-            <p className="text-[10px] text-slate-700 font-medium">
-              {address}, {city} {pincode}.
-            </p>
-            <p className="text-[10px] text-slate-900 font-bold">
-              TAN NO: {tan} &nbsp; PAN NO: {pan} &nbsp; GST NO: {gstin}
-            </p>
-            <p className="text-[10px] text-slate-700 font-medium">
-              Email id : {email} &nbsp; Mob No.{phone}
-            </p>
-          </div>
-
-          {/* MSK LOGISTIC SOLUTION Logo Box (Right) - Framed as in Image 3 */}
-          <div className="col-span-3 flex items-center justify-center border border-slate-300 rounded-xs p-1 h-20">
-            <img
-              src={mskLogoUrl}
-              alt="MSK LOGISTIC SOLUTION"
-              className="h-16 w-auto max-w-full object-contain"
-              onError={(e) => {
-                (e.target as HTMLElement).style.display = 'none';
-              }}
-            />
-          </div>
-        </div>
+        {/* 1. Top Header Box: 3-Section Header */}
+        <InvoiceThreeSectionHeader
+          companySettings={settings}
+          qrDataUrl={qrDataUrl}
+          invoiceNumber={invoice.invoiceNumber}
+          scanLabel="Scan to Open Bill"
+        />
 
         {/* 2. Banner: TAX INVOICE (EXPORT STUFFING CONTAINER) */}
         <div className="bg-[#1f2937] text-white text-center py-1 font-bold text-xs tracking-wider border-x border-b border-slate-800 uppercase">
@@ -462,6 +425,9 @@ export const InvoicePrintView: React.FC<InvoicePrintViewProps> = ({
                   <span className="col-span-4 text-slate-700">IFSC Code :</span>
                   <span className="col-span-8 font-mono font-bold text-slate-900">{bankIfsc}</span>
                 </div>
+                <p className="text-[8.5px] text-slate-500 italic pt-1 border-t border-slate-200 mt-1">
+                  Please note that this document does not guarantee the delivery of the container or cargo. Delivery is contingent upon completion of customs and other statutory formalities.
+                </p>
               </div>
 
               {/* Scan to Verify QR Box */}

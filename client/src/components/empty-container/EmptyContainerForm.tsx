@@ -36,9 +36,11 @@ interface ContainerRow {
   containerNumber: string;
   size: string;
   type: string;
-  gateInDate: string;
-  gateOutDate: string;
-  freeDays: number;
+  mtInCfs?: string;
+  mtOutCfs?: string;
+  gateInDate?: string;
+  gateOutDate?: string;
+  freeDays?: number;
 }
 
 interface ChargeRow {
@@ -160,6 +162,7 @@ export const EmptyContainerForm: React.FC<EmptyContainerFormProps> = ({
   // Status and Submitting
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [partyRatesInfo, setPartyRatesInfo] = useState<string | null>(null);
 
   // Load masters on mount
   useEffect(() => {
@@ -210,6 +213,31 @@ export const EmptyContainerForm: React.FC<EmptyContainerFormProps> = ({
     // Auto determine inter-state
     const isInter = sCode !== '27' && !p.state?.toLowerCase().includes('maharashtra');
     setIsInterState(isInter);
+
+    // Auto-populate party-configured charges / rates
+    api.getPartyCharges(p.id, 'EMPTY_CONTAINER')
+      .then((pCharges) => {
+        if (pCharges && pCharges.length > 0) {
+          setPartyRatesInfo(`Party-specific rates loaded (${pCharges.length} configured charges)`);
+          const count = containers.length || 1;
+          const mappedCharges: ChargeRow[] = pCharges.map((pc, idx) => ({
+            id: `party-ch-${idx + 1}`,
+            srNo: idx + 1,
+            description: pc.chargeName + (pc.description ? ` (${pc.description})` : ''),
+            hsnSacCode: pc.chargeMaster?.hsnSacCode || '996719',
+            rate: pc.rate,
+            quantity: count,
+            amount: Math.round(pc.rate * count * 100) / 100,
+            isStorageCharge: pc.chargeName.toLowerCase().includes('storage'),
+          }));
+          setCharges(mappedCharges);
+        } else {
+          setPartyRatesInfo('Standard tariff applied (No party-specific rates configured)');
+        }
+      })
+      .catch(() => {
+        setPartyRatesInfo(null);
+      });
   };
 
   const handlePartySelect = (id: string) => {
@@ -290,6 +318,8 @@ export const EmptyContainerForm: React.FC<EmptyContainerFormProps> = ({
         containerNumber: '',
         size: '40 FT',
         type: 'HC',
+        mtInCfs: fromCfs,
+        mtOutCfs: toCfs,
         gateInDate: invoiceDate,
         gateOutDate: invoiceDate,
         freeDays: 3,
@@ -422,15 +452,17 @@ export const EmptyContainerForm: React.FC<EmptyContainerFormProps> = ({
         terms:
           '1. EIR verification and physical condition inspection must be acknowledged before gate-out.\n' +
           '2. Storage slab calculations accrue according to standard empty depot tariff rules.\n' +
-          '3. No claims for discrepancies will be entertained unless notified in writing within 7 days.',
+          '3. Please note that this document does not guarantee the delivery of the container or cargo. Delivery is contingent upon completion of customs and other statutory formalities.',
         containers: containers.map((c) => {
-          const sDays = calculateDays(c.gateInDate, c.gateOutDate);
+          const sDays = calculateDays(c.gateInDate || '', c.gateOutDate || '');
           const fDays = c.freeDays || 3;
           const chgDays = Math.max(0, sDays - fDays);
           return {
             containerNumber: c.containerNumber || 'MSCU0000000',
             size: c.size,
             type: c.type,
+            mtInCfs: c.mtInCfs || fromCfs,
+            mtOutCfs: c.mtOutCfs || toCfs,
             emptyGateInDate: c.gateInDate,
             lddOutDate: c.gateOutDate,
             emptyGroundDays: fDays,
@@ -746,25 +778,16 @@ export const EmptyContainerForm: React.FC<EmptyContainerFormProps> = ({
             </div>
           </div>
 
-          {/* Section D: 1. Equipment Tracking & Operation Timelines */}
+          {/* Section D: Container Equipment Details (No Numbered Banner Heading) */}
           <div className="space-y-2 border border-slate-200 rounded-xl p-4 bg-white">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <Box className="w-4 h-4 text-teal-600" />
                 <h3 className="font-bold text-slate-900 uppercase tracking-tight text-xs">
-                  1. Equipment Tracking & Operation Timelines
+                  Container Equipment Details
                 </h3>
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={syncStorageDaysToCharges}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 font-semibold text-[11px] border border-teal-200 transition-colors"
-                  title="Automatically update charge line quantity with calculated storage days"
-                >
-                  <RefreshCw className="w-3 h-3" />
-                  <span>Sync Storage Days to Charges</span>
-                </button>
                 <button
                   type="button"
                   onClick={addContainerRow}
@@ -776,128 +799,105 @@ export const EmptyContainerForm: React.FC<EmptyContainerFormProps> = ({
               </div>
             </div>
 
-            {/* Containers Table */}
+            {/* Containers Table - Exact 7 Columns: Sr. No., Container Number, Size, Type, MT In CFS, MT Out CFS, Delete Option */}
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-100 text-slate-700 font-semibold">
                   <tr>
-                    <th className="p-2 w-36">Container No.</th>
-                    <th className="p-2 w-24">Size</th>
+                    <th className="p-2 w-12 text-center">Sr. No.</th>
+                    <th className="p-2 w-44">Container Number</th>
+                    <th className="p-2 w-28">Size</th>
                     <th className="p-2 w-28">Type</th>
-                    <th className="p-2 w-32">Gate-In Date</th>
-                    <th className="p-2 w-32">Gate-Out Date</th>
-                    <th className="p-2 w-24 text-center">Free Days</th>
-                    <th className="p-2 w-32 text-center">Storage Days</th>
-                    <th className="p-2 w-10 text-center">Del</th>
+                    <th className="p-2 w-48">MT In CFS</th>
+                    <th className="p-2 w-48">MT Out CFS</th>
+                    <th className="p-2 w-14 text-center">Delete Option</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {containers.map((c) => {
-                    const storageDays = calculateDays(c.gateInDate, c.gateOutDate);
-                    const freeDays = c.freeDays || 3;
-                    const chgDays = Math.max(0, storageDays - freeDays);
-
-                    return (
-                      <tr key={c.id} className="hover:bg-slate-50">
-                        <td className="p-2">
-                          <input
-                            type="text"
-                            value={c.containerNumber}
-                            onChange={(e) => updateContainerRow(c.id, 'containerNumber', e.target.value.toUpperCase())}
-                            placeholder="MSCU4810294"
-                            className="w-full rounded border border-slate-300 px-2 py-1 font-mono font-bold text-slate-900"
-                          />
-                        </td>
-                        <td className="p-2">
-                          <select
-                            value={c.size}
-                            onChange={(e) => updateContainerRow(c.id, 'size', e.target.value)}
-                            className="w-full rounded border border-slate-300 px-2 py-1 text-slate-900"
-                          >
-                            {CONTAINER_SIZES.map((sz) => (
-                              <option key={sz} value={sz}>{sz}</option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="p-2">
-                          <select
-                            value={c.type}
-                            onChange={(e) => updateContainerRow(c.id, 'type', e.target.value)}
-                            className="w-full rounded border border-slate-300 px-2 py-1 text-slate-900"
-                          >
-                            {CONTAINER_TYPES.map((tp) => (
-                              <option key={tp} value={tp}>{tp}</option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="p-2">
-                          <input
-                            type="date"
-                            value={c.gateInDate}
-                            onChange={(e) => updateContainerRow(c.id, 'gateInDate', e.target.value)}
-                            className="w-full rounded border border-slate-300 px-1.5 py-1 text-slate-900"
-                          />
-                        </td>
-                        <td className="p-2">
-                          <input
-                            type="date"
-                            value={c.gateOutDate}
-                            onChange={(e) => updateContainerRow(c.id, 'gateOutDate', e.target.value)}
-                            className="w-full rounded border border-slate-300 px-1.5 py-1 text-slate-900"
-                          />
-                        </td>
-                        <td className="p-2 text-center">
-                          <input
-                            type="number"
-                            min="0"
-                            value={c.freeDays}
-                            onChange={(e) => updateContainerRow(c.id, 'freeDays', Number(e.target.value) || 0)}
-                            className="w-16 rounded border border-slate-300 px-1.5 py-1 text-center font-bold text-slate-900"
-                          />
-                        </td>
-                        <td className="p-2 text-center">
-                          <div className="font-bold text-teal-800">
-                            {storageDays} Days
-                          </div>
-                          <div className="text-[10px] text-slate-500 font-semibold">
-                            (Chargeable: <span className="text-teal-700 font-bold">{chgDays}</span>)
-                          </div>
-                        </td>
-                        <td className="p-2 text-center">
-                          <button
-                            type="button"
-                            onClick={() => removeContainerRow(c.id)}
-                            className="text-slate-400 hover:text-red-600 transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {containers.map((c, idx) => (
+                    <tr key={c.id} className="hover:bg-slate-50">
+                      <td className="p-2 text-center font-bold text-slate-700">
+                        {idx + 1}
+                      </td>
+                      <td className="p-2">
+                        <input
+                          type="text"
+                          value={c.containerNumber}
+                          onChange={(e) => updateContainerRow(c.id, 'containerNumber', e.target.value.toUpperCase())}
+                          placeholder="MSCU4810294"
+                          className="w-full rounded border border-slate-300 px-2 py-1 font-mono font-bold text-slate-900"
+                        />
+                      </td>
+                      <td className="p-2">
+                        <select
+                          value={c.size}
+                          onChange={(e) => updateContainerRow(c.id, 'size', e.target.value)}
+                          className="w-full rounded border border-slate-300 px-2 py-1 text-slate-900 font-medium"
+                        >
+                          {['20 FT', '40 FT', '50 FT', '60 FT'].map((sz) => (
+                            <option key={sz} value={sz}>{sz}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="p-2">
+                        <select
+                          value={c.type}
+                          onChange={(e) => updateContainerRow(c.id, 'type', e.target.value)}
+                          className="w-full rounded border border-slate-300 px-2 py-1 text-slate-900"
+                        >
+                          {CONTAINER_TYPES.map((tp) => (
+                            <option key={tp} value={tp}>{tp}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="p-2">
+                        <input
+                          type="text"
+                          value={c.mtInCfs ?? fromCfs}
+                          onChange={(e) => updateContainerRow(c.id, 'mtInCfs', e.target.value)}
+                          placeholder="MT In CFS"
+                          className="w-full rounded border border-slate-300 px-2 py-1 text-slate-900"
+                        />
+                      </td>
+                      <td className="p-2">
+                        <input
+                          type="text"
+                          value={c.mtOutCfs ?? toCfs}
+                          onChange={(e) => updateContainerRow(c.id, 'mtOutCfs', e.target.value)}
+                          placeholder="MT Out CFS"
+                          className="w-full rounded border border-slate-300 px-2 py-1 text-slate-900"
+                        />
+                      </td>
+                      <td className="p-2 text-center">
+                        <button
+                          type="button"
+                          onClick={() => removeContainerRow(c.id)}
+                          className="text-slate-400 hover:text-red-600 transition-colors p-1"
+                          title="Delete container"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
-
-            {/* Storage Days Summary Bar */}
-            <div className="flex items-center justify-between p-2.5 bg-teal-50/70 border border-teal-200/80 rounded-lg text-teal-900 text-xs">
-              <span className="font-medium">
-                Total Containers: <strong>{containers.length}</strong> | Total Storage Duration: <strong>{totalStorageDays} Days</strong>
-              </span>
-              <span className="font-bold text-teal-800">
-                Total Chargeable Storage: <span className="text-sm font-black text-teal-950">{totalChargeableDays} Days</span>
-              </span>
-            </div>
           </div>
 
-          {/* Section E: 2. Itemised Tariff & Financial Charges */}
+          {/* Section E: Tariff & Financial Charges (Preserved Exactly) */}
           <div className="space-y-3 border border-slate-200 rounded-xl p-4 bg-white">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <Layers className="w-4 h-4 text-teal-600" />
                 <h3 className="font-bold text-slate-900 uppercase tracking-tight text-xs">
-                  2. Itemised Tariff & Financial Charges
+                  Tariff & Financial Charges
                 </h3>
+                {partyRatesInfo && (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                    {partyRatesInfo}
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-[10px] text-slate-500 font-semibold mr-1">Add Preset:</span>

@@ -6,6 +6,7 @@ import { api } from '../../services/api';
 import { formatCurrency, numberToIndianWords } from '../../utils/currency';
 import { EmailSendModal } from '../email/EmailSendModal';
 import { InvoiceWatermark } from '../common/InvoiceWatermark';
+import { InvoiceThreeSectionHeader } from '../common/InvoiceThreeSectionHeader';
 
 interface ForwardingBillPrintViewProps {
   invoice: Invoice;
@@ -136,25 +137,14 @@ export const ForwardingBillPrintView: React.FC<ForwardingBillPrintViewProps> = (
       {/* Centered Watermark */}
       <InvoiceWatermark />
 
-      {/* TOP HEADER: COMPANY DETAILS (Excel Rows 1, 2, 3) */}
-      <div className="text-center border-b border-slate-700 pb-3 mb-2 relative">
-        {/* Top QR Code (Right side) */}
-        {qrDataUrl && (
-          <div className="absolute right-0 top-0 hidden sm:flex flex-col items-center">
-            <img src={qrDataUrl} alt="Verification QR" className="w-16 h-16 border border-slate-300 p-0.5 rounded" />
-            <span className="text-[8px] font-mono font-bold text-slate-500 mt-0.5">SCAN TO VERIFY</span>
-          </div>
-        )}
-
-        <h1 className="text-2xl font-black uppercase tracking-wide text-slate-950 font-serif">
-          {companyName}
-        </h1>
-        <p className="text-xs text-slate-600 mt-1 font-medium">
-          {address}, {city} - {pincode} | Phone: {phone} | Email: {email} | Web: {website}
-        </p>
-        <p className="text-xs font-bold text-slate-800 mt-1 tracking-wider">
-          GSTIN: <span className="font-mono">{gstin}</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; PAN: <span className="font-mono">{pan}</span>
-        </p>
+      {/* TOP HEADER: THREE-SECTION HEADER (LOGOS, COMPANY DETAILS, QR CODE) */}
+      <div className="mb-2">
+        <InvoiceThreeSectionHeader
+          companySettings={settings}
+          qrDataUrl={qrDataUrl}
+          invoiceNumber={invoice.invoiceNumber}
+          scanLabel="SCAN TO VERIFY"
+        />
       </div>
 
       {/* TITLE BAR: TAX INVOICE (Excel Row 5) */}
@@ -253,11 +243,6 @@ export const ForwardingBillPrintView: React.FC<ForwardingBillPrintViewProps> = (
         </div>
       </div>
 
-      {/* SERVICE / CHARGES DETAILS TITLE (Excel Row 20) */}
-      <div className="bg-slate-800 text-white text-xs font-black uppercase px-3 py-1 tracking-wider border border-slate-800">
-        SERVICE / CHARGES DETAILS
-      </div>
-
       {/* TABLE: 8 COLUMNS STRICTLY MATCHING EXCEL ROWS 21 - 33 */}
       <table className="w-full border-collapse border border-slate-700 text-xs mb-3">
         <thead>
@@ -354,19 +339,33 @@ export const ForwardingBillPrintView: React.FC<ForwardingBillPrintViewProps> = (
         <span className="text-slate-950 uppercase">{amountInWords}</span>
       </div>
 
-      {/* BANK DETAILS (Excel Row 42) */}
-      <div className="border border-slate-700 px-3 py-2 text-xs mb-3 bg-white">
-        <span className="font-bold text-slate-700">Bank Name: </span>
-        <span className="font-semibold text-slate-900">{bankName}</span>
-        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-        <span className="font-bold text-slate-700">A/C No.: </span>
-        <span className="font-mono font-bold text-slate-950">{bankAccountNo}</span>
-        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-        <span className="font-bold text-slate-700">IFSC: </span>
-        <span className="font-mono font-bold text-slate-950">{bankIfsc}</span>
-        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-        <span className="font-bold text-slate-700">Branch: </span>
-        <span className="font-semibold text-slate-900">{bankBranch}</span>
+      {/* TERMS & CONDITIONS AND BANK REMITTANCE (TWO COLUMNS) */}
+      <div className="border border-slate-700 grid grid-cols-12 text-[10px] mb-3">
+        {/* Terms & Conditions (Left) */}
+        <div className="col-span-7 p-2.5 border-r border-slate-700 space-y-1 bg-white">
+          <div className="font-bold text-slate-900 uppercase tracking-tight text-[9.5px]">
+            Terms & Conditions:
+          </div>
+          <ol className="list-decimal pl-3 space-y-0.5 text-slate-700 text-[8.5px] leading-relaxed">
+            <li>Interest @ 18% p.a. will be levied if payment is not received within 14 credit days.</li>
+            <li>All business transacted subject to standard Freight Forwarders Association Conditions.</li>
+            <li>Please note that this document does not guarantee the delivery of the container or cargo. Delivery is contingent upon completion of customs and other statutory formalities.</li>
+          </ol>
+        </div>
+
+        {/* Bank Remittance Details (Right) */}
+        <div className="col-span-5 p-2.5 space-y-1 bg-slate-50/50">
+          <div className="font-bold text-slate-900 uppercase tracking-tight text-[9.5px]">
+            Bank Remittance Details:
+          </div>
+          <div className="text-[9px] space-y-0.5 text-slate-800">
+            <p><span className="text-slate-500 font-semibold">Bank Name:</span> {bankName}</p>
+            <p><span className="text-slate-500 font-semibold">A/C Name:</span> {companyName}</p>
+            <p><span className="text-slate-500 font-semibold">A/C Number:</span> <span className="font-mono font-bold">{bankAccountNo}</span></p>
+            <p><span className="text-slate-500 font-semibold">IFSC Code:</span> <span className="font-mono font-bold">{bankIfsc}</span></p>
+            <p><span className="text-slate-500 font-semibold">Branch:</span> {bankBranch}</p>
+          </div>
+        </div>
       </div>
 
       {/* SIGNATURES (Excel Row 44) */}

@@ -16,9 +16,11 @@ import {
   Loader2,
   CheckCircle2,
   Save,
+  Tag,
+  Trash2,
 } from 'lucide-react';
 import { api } from '../services/api';
-import { Party } from '../types/index';
+import { Party, PartyCharge, ChargeMaster } from '../types/index';
 import { Badge } from '../components/common/Badge';
 import { Modal } from '../components/common/Modal';
 import { formatCurrencyWithSymbol } from '../utils/currency';
@@ -38,13 +40,37 @@ export const PartyDetailPage: React.FC<PartyDetailPageProps> = ({
 }) => {
   const [party, setParty] = useState<Party | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'overview' | 'invoices' | 'jobs' | 'containers' | 'payments'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'charges' | 'invoices' | 'jobs' | 'containers' | 'payments'>('overview');
 
   // Edit Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editSection, setEditSection] = useState<'party' | 'contact' | 'billing' | 'gst' | 'address'>('party');
   const [editFormData, setEditFormData] = useState<any>({});
   const [saving, setSaving] = useState(false);
+
+  // Party Charge Rates State
+  const [isChargeModalOpen, setIsChargeModalOpen] = useState(false);
+  const [chargeMasters, setChargeMasters] = useState<ChargeMaster[]>([]);
+  const [chargeFormData, setChargeFormData] = useState<{
+    id?: string;
+    chargeMasterId?: string;
+    chargeName: string;
+    billFormat: 'ALL' | 'HT_BILL' | 'EMPTY_CONTAINER' | 'FORWARDING' | 'CREDIT_NOTE';
+    description: string;
+    rate: number;
+    unit: string;
+    gstRate: number;
+    isActive: boolean;
+  }>({
+    chargeName: '',
+    billFormat: 'ALL',
+    description: '',
+    rate: 0,
+    unit: 'PER_CONTAINER',
+    gstRate: 18,
+    isActive: true,
+  });
+  const [savingCharge, setSavingCharge] = useState(false);
 
   const fetchParty = async () => {
     setLoading(true);
@@ -60,7 +86,66 @@ export const PartyDetailPage: React.FC<PartyDetailPageProps> = ({
 
   useEffect(() => {
     fetchParty();
+    api.getCharges(true).then(setChargeMasters).catch(() => []);
   }, [partyId]);
+
+  const openAddChargeModal = () => {
+    setChargeFormData({
+      chargeName: '',
+      billFormat: 'ALL',
+      description: '',
+      rate: 0,
+      unit: 'PER_CONTAINER',
+      gstRate: 18,
+      isActive: true,
+    });
+    setIsChargeModalOpen(true);
+  };
+
+  const openEditChargeModal = (c: PartyCharge) => {
+    setChargeFormData({
+      id: c.id,
+      chargeMasterId: c.chargeMasterId || '',
+      chargeName: c.chargeName,
+      billFormat: c.billFormat || 'ALL',
+      description: c.description || '',
+      rate: c.rate,
+      unit: c.unit || 'PER_CONTAINER',
+      gstRate: c.gstRate || 18,
+      isActive: c.isActive !== false,
+    });
+    setIsChargeModalOpen(true);
+  };
+
+  const handleSaveCharge = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!party) return;
+    if (!chargeFormData.chargeName.trim()) {
+      alert('Please enter a charge name.');
+      return;
+    }
+    setSavingCharge(true);
+    try {
+      await api.savePartyCharge(party.id, chargeFormData);
+      setIsChargeModalOpen(false);
+      fetchParty();
+    } catch (err: any) {
+      alert(err.message || 'Failed to save charge rate.');
+    } finally {
+      setSavingCharge(false);
+    }
+  };
+
+  const handleDeleteCharge = async (chargeId: string, chargeName: string) => {
+    if (!party) return;
+    if (!window.confirm(`Are you sure you want to delete rate for "${chargeName}"?`)) return;
+    try {
+      await api.deletePartyCharge(party.id, chargeId);
+      fetchParty();
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete charge rate.');
+    }
+  };
 
   const openEditor = (section: 'party' | 'contact' | 'billing' | 'gst' | 'address') => {
     if (!party) return;
@@ -150,10 +235,14 @@ export const PartyDetailPage: React.FC<PartyDetailPageProps> = ({
           </div>
 
           {/* Quick Metrics */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200 text-center min-w-[320px]">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200 text-center min-w-[360px]">
             <div>
               <p className="text-[10px] text-slate-500 uppercase">Invoices</p>
               <p className="text-base font-bold text-slate-900">{party.invoices?.length || 0}</p>
+            </div>
+            <div>
+              <p className="text-[10px] text-slate-500 uppercase">Party Rates</p>
+              <p className="text-base font-bold text-teal-700">{party.partyCharges?.length || 0}</p>
             </div>
             <div>
               <p className="text-[10px] text-slate-500 uppercase">Jobs</p>
@@ -173,18 +262,23 @@ export const PartyDetailPage: React.FC<PartyDetailPageProps> = ({
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-1 border-t border-slate-100 pt-3 text-xs">
-          {(['overview', 'invoices', 'jobs', 'containers', 'payments'] as const).map((tab) => (
+        <div className="flex items-center gap-1 border-t border-slate-100 pt-3 text-xs overflow-x-auto">
+          {(['overview', 'charges', 'invoices', 'jobs', 'containers', 'payments'] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-3 py-1.5 rounded-lg font-semibold uppercase tracking-wider text-[11px] transition-colors ${
+              className={`px-3 py-1.5 rounded-lg font-semibold uppercase tracking-wider text-[11px] transition-colors flex items-center gap-1.5 whitespace-nowrap ${
                 activeTab === tab
                   ? 'bg-red-50 text-red-700 font-bold'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
               }`}
             >
-              {tab}
+              <span>{tab === 'charges' ? 'Rates & Tariff' : tab}</span>
+              {tab === 'charges' && (
+                <span className="text-[10px] bg-red-200/60 text-red-900 px-1.5 py-0.2 rounded-full font-bold">
+                  {party.partyCharges?.length || 0}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -278,6 +372,135 @@ export const PartyDetailPage: React.FC<PartyDetailPageProps> = ({
               <p><span className="text-slate-400">Registration Status:</span> <span className="text-emerald-700 font-semibold">{party.gstStatus}</span></p>
               <p><span className="text-slate-400">Last GST Verification:</span> <span className="text-slate-600">{party.gstVerifiedAt ? new Date(party.gstVerifiedAt).toLocaleDateString() : 'Manual Entry'}</span></p>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Party Rates & Charges */}
+      {activeTab === 'charges' && (
+        <div className="space-y-4">
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Tag className="w-4 h-4 text-red-600" />
+                <span>Configured Party Charges & Rates</span>
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                These rates automatically auto-populate when creating bills (Empty Container, H&T Bill, Forwarding, Credit Note) for {party.legalName}.
+              </p>
+            </div>
+            <button
+              onClick={openAddChargeModal}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold text-xs shadow-xs transition-colors shrink-0 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Custom Charge Rate</span>
+            </button>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
+                <tr>
+                  <th className="p-3 w-10 text-center">#</th>
+                  <th className="p-3">Charge Name</th>
+                  <th className="p-3">Applicable Bill Format</th>
+                  <th className="p-3">Description</th>
+                  <th className="p-3 text-right">Rate (₹)</th>
+                  <th className="p-3 text-center">Unit</th>
+                  <th className="p-3 text-center">GST Rate</th>
+                  <th className="p-3 text-center">Status</th>
+                  <th className="p-3 text-center w-24">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {(!party.partyCharges || party.partyCharges.length === 0) ? (
+                  <tr>
+                    <td colSpan={9} className="p-8 text-center text-slate-400">
+                      No custom rates configured for this party. Invoices will use standard tariff unless configured here.
+                      <div className="mt-2">
+                        <button
+                          onClick={openAddChargeModal}
+                          className="text-xs text-red-600 hover:text-red-700 font-semibold underline cursor-pointer"
+                        >
+                          + Configure first charge rate now
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  party.partyCharges.map((pc, idx) => (
+                    <tr key={pc.id} className="hover:bg-slate-50">
+                      <td className="p-3 text-center text-slate-400 font-medium">{idx + 1}</td>
+                      <td className="p-3 font-bold text-slate-900">{pc.chargeName}</td>
+                      <td className="p-3">
+                        <Badge
+                          variant={
+                            pc.billFormat === 'EMPTY_CONTAINER'
+                              ? 'emerald'
+                              : pc.billFormat === 'HT_BILL'
+                              ? 'blue'
+                              : pc.billFormat === 'FORWARDING'
+                              ? 'purple'
+                              : pc.billFormat === 'CREDIT_NOTE'
+                              ? 'amber'
+                              : 'slate'
+                          }
+                          size="sm"
+                        >
+                          {pc.billFormat === 'ALL'
+                            ? 'All Bills'
+                            : pc.billFormat === 'EMPTY_CONTAINER'
+                            ? 'Empty Container'
+                            : pc.billFormat === 'HT_BILL'
+                            ? 'H & T Bill'
+                            : pc.billFormat === 'FORWARDING'
+                            ? 'Forwarding'
+                            : pc.billFormat === 'CREDIT_NOTE'
+                            ? 'Credit Note'
+                            : pc.billFormat}
+                        </Badge>
+                      </td>
+                      <td className="p-3 text-slate-600 max-w-xs truncate" title={pc.description || ''}>
+                        {pc.description || '-'}
+                      </td>
+                      <td className="p-3 text-right font-mono font-bold text-slate-900">
+                        ₹{Number(pc.rate || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </td>
+                      <td className="p-3 text-center font-mono text-[11px] text-slate-600">
+                        {pc.unit || 'PER_CONTAINER'}
+                      </td>
+                      <td className="p-3 text-center font-bold text-slate-700">
+                        {pc.gstRate ?? 18}%
+                      </td>
+                      <td className="p-3 text-center">
+                        <Badge variant={pc.isActive !== false ? 'green' : 'slate'} size="sm">
+                          {pc.isActive !== false ? 'Active' : 'Inactive'}
+                        </Badge>
+                      </td>
+                      <td className="p-3 text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <button
+                            onClick={() => openEditChargeModal(pc)}
+                            className="p-1 text-slate-500 hover:text-blue-600 rounded hover:bg-slate-100 cursor-pointer"
+                            title="Edit Rate"
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteCharge(pc.id, pc.chargeName)}
+                            className="p-1 text-slate-500 hover:text-red-600 rounded hover:bg-slate-100 cursor-pointer"
+                            title="Delete Rate"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
@@ -578,6 +801,178 @@ export const PartyDetailPage: React.FC<PartyDetailPageProps> = ({
           </div>
         </form>
       </Modal>
+
+      {/* Modal: Add/Edit Charge Rate */}
+      {isChargeModalOpen && (
+        <Modal
+          isOpen={isChargeModalOpen}
+          onClose={() => setIsChargeModalOpen(false)}
+          title={chargeFormData.id ? 'Edit Party Charge Rate' : 'Add Party Charge Rate'}
+        >
+          <form onSubmit={handleSaveCharge} className="space-y-4 text-xs">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Select from Charge Master (Optional)
+              </label>
+              <select
+                onChange={(e) => {
+                  const mId = e.target.value;
+                  if (!mId) return;
+                  const master = chargeMasters.find((cm) => cm.id === mId);
+                  if (master) {
+                    setChargeFormData((prev) => ({
+                      ...prev,
+                      chargeMasterId: master.id,
+                      chargeName: master.name,
+                      description: master.description || prev.description,
+                      rate: master.defaultRate || prev.rate,
+                      unit: master.unit || prev.unit,
+                      gstRate: master.gstRate || prev.gstRate,
+                    }));
+                  }
+                }}
+                className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-800 bg-white"
+              >
+                <option value="">-- Choose from Standard Charge Master --</option>
+                {chargeMasters.map((cm) => (
+                  <option key={cm.id} value={cm.id}>
+                    {cm.name} (Std: ₹{cm.defaultRate || 0} / {cm.unit || 'UNIT'})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Charge Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={chargeFormData.chargeName}
+                onChange={(e) => setChargeFormData({ ...chargeFormData, chargeName: e.target.value })}
+                placeholder="e.g. Lift-On (LoLo) Fees, Storage Charges"
+                className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-800 font-semibold"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Applicable Bill Format
+                </label>
+                <select
+                  value={chargeFormData.billFormat}
+                  onChange={(e) => setChargeFormData({ ...chargeFormData, billFormat: e.target.value as any })}
+                  className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-800 bg-white"
+                >
+                  <option value="ALL">All Bill Formats</option>
+                  <option value="EMPTY_CONTAINER">Empty Container Bill</option>
+                  <option value="HT_BILL">H & T Bill</option>
+                  <option value="FORWARDING">Forwarding Bill</option>
+                  <option value="CREDIT_NOTE">Credit Note</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Rate (₹ INR) *
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  required
+                  min="0"
+                  value={chargeFormData.rate}
+                  onChange={(e) => setChargeFormData({ ...chargeFormData, rate: parseFloat(e.target.value) || 0 })}
+                  className="w-full text-xs rounded-lg border border-slate-300 p-2 font-mono font-bold text-slate-900"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Unit
+                </label>
+                <select
+                  value={chargeFormData.unit}
+                  onChange={(e) => setChargeFormData({ ...chargeFormData, unit: e.target.value })}
+                  className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-800 bg-white"
+                >
+                  <option value="PER_CONTAINER">PER_CONTAINER</option>
+                  <option value="PER_DAY">PER_DAY</option>
+                  <option value="PER_JOB">PER_JOB</option>
+                  <option value="PER_BL">PER_BL</option>
+                  <option value="FLAT">FLAT</option>
+                  <option value="PERCENTAGE">PERCENTAGE</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  GST Rate (%)
+                </label>
+                <select
+                  value={chargeFormData.gstRate}
+                  onChange={(e) => setChargeFormData({ ...chargeFormData, gstRate: parseFloat(e.target.value) || 0 })}
+                  className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-800 bg-white font-semibold"
+                >
+                  <option value={0}>0% (Exempt)</option>
+                  <option value={5}>5%</option>
+                  <option value={12}>12%</option>
+                  <option value={18}>18% (Standard Logistics)</option>
+                  <option value={28}>28%</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Description / Memo
+              </label>
+              <textarea
+                rows={2}
+                value={chargeFormData.description}
+                onChange={(e) => setChargeFormData({ ...chargeFormData, description: e.target.value })}
+                placeholder="Optional notes or contractual basis"
+                className="w-full text-xs rounded-lg border border-slate-300 p-2 text-slate-800"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 pt-1">
+              <input
+                type="checkbox"
+                id="isChargeActive"
+                checked={chargeFormData.isActive}
+                onChange={(e) => setChargeFormData({ ...chargeFormData, isActive: e.target.checked })}
+                className="w-4 h-4 rounded text-red-600 focus:ring-red-500"
+              />
+              <label htmlFor="isChargeActive" className="text-xs font-medium text-slate-700 cursor-pointer">
+                Active (Auto-populate this rate when creating invoices)
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setIsChargeModalOpen(false)}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingCharge}
+                className="px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+              >
+                {savingCharge && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Save Charge Rate</span>
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 };
