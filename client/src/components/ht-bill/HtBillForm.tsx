@@ -30,6 +30,7 @@ interface HtBillFormProps {
   onClose: () => void;
   onSuccess: (savedInvoice: Invoice) => void;
   initialParty?: Partial<Party> | null;
+  documentType?: 'HT_BILL' | 'PROFORMA';
 }
 
 interface ContainerRow {
@@ -66,7 +67,9 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
   onClose,
   onSuccess,
   initialParty,
+  documentType = 'HT_BILL',
 }) => {
+  const isProforma = documentType === 'PROFORMA';
   // Master Data
   const [parties, setParties] = useState<Party[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -140,7 +143,7 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
     {
       id: 'ch-2',
       srNo: 2,
-      description: 'Empty Container Depot Supervision & Detention Fees (Total 7 Days)',
+      description: 'Empty Container Depot Supervision & Detention Fees',
       hsnSacCode: '996719',
       rate: 1200,
       quantity: 7,
@@ -149,7 +152,7 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
     {
       id: 'ch-3',
       srNo: 3,
-      description: 'Cargo Staging & Warehouse Handling (Cargo Days: Total 8 Days)',
+      description: 'Cargo Staging & Warehouse Handling',
       hsnSacCode: '996729',
       rate: 2500,
       quantity: 8,
@@ -158,7 +161,7 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
     {
       id: 'ch-4',
       srNo: 4,
-      description: 'Loaded Ground Rent & Port Terminal Storage (Loaded Days: Total 9 Days)',
+      description: 'Loaded Ground Rent & Port Terminal Storage',
       hsnSacCode: '996711',
       rate: 1800,
       quantity: 9,
@@ -406,11 +409,11 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
   const handleSyncDaysToCharges = () => {
     setCharges((prev) =>
       prev.map((ch) => {
-        if (ch.description.includes('Empty Container Depot Supervision')) {
+        if (ch.description.includes('Empty Container Depot Supervision') || ch.description.includes('Empty Ground')) {
           const qty = totalContainerDays.emptyDays || 1;
           return {
             ...ch,
-            description: `Empty Container Depot Supervision & Detention Fees (Total ${qty} Days)`,
+            description: 'Empty Container Depot Supervision & Detention Fees',
             quantity: qty,
             amount: ch.rate * qty,
           };
@@ -419,16 +422,16 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
           const qty = totalContainerDays.cargoDays || 1;
           return {
             ...ch,
-            description: `Cargo Staging & Warehouse Handling (Carting Days: Total ${qty} Days)`,
+            description: 'Cargo Staging & Warehouse Handling',
             quantity: qty,
             amount: ch.rate * qty,
           };
         }
-        if (ch.description.includes('Loaded Ground Rent')) {
+        if (ch.description.includes('Loaded Ground Rent') || ch.description.includes('Terminal Storage')) {
           const qty = totalContainerDays.loadedDays || 1;
           return {
             ...ch,
-            description: `Loaded Ground Rent & Port Terminal Storage (Loaded Days: Total ${qty} Days)`,
+            description: 'Loaded Ground Rent & Port Terminal Storage',
             quantity: qty,
             amount: ch.rate * qty,
           };
@@ -497,7 +500,7 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
 
       const payload = {
         customInvoiceNumber: invoiceNumber.trim() || undefined,
-        billType: 'HT_BILL',
+        billType: isProforma ? 'PROFORMA' : 'HT_BILL',
         partyId,
         invoiceDate: new Date(invoiceDate).toISOString(),
         consigneeName: consigneeName.trim() || undefined,
@@ -541,18 +544,24 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 bg-gradient-to-r from-slate-900 via-slate-800 to-red-950 text-white shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center text-white shadow-md">
-              <Truck className="w-5 h-5" />
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md ${isProforma ? 'bg-indigo-600' : 'bg-red-600'}`}>
+              {isProforma ? <FileText className="w-5 h-5" /> : <Truck className="w-5 h-5" />}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-red-300 bg-red-950/80 px-2 py-0.5 rounded border border-red-700/50">
-                  NEW BILL TYPE
+                <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded border ${
+                  isProforma
+                    ? 'text-indigo-300 bg-indigo-950/80 border-indigo-700/50'
+                    : 'text-red-300 bg-red-950/80 border-red-700/50'
+                }`}>
+                  {isProforma ? 'PROFORMA BILL (ESTIMATE)' : 'H&T BILL'}
                 </span>
-                <span className="text-xs text-slate-300 font-medium">Handling & Transportation</span>
+                <span className="text-xs text-slate-300 font-medium">
+                  {isProforma ? 'Client Quotation & Advance Estimate' : 'Handling & Transportation'}
+                </span>
               </div>
               <h2 className="text-lg font-black tracking-tight text-white mt-0.5">
-                Create H & T Tax Invoice
+                {isProforma ? 'Create Proforma Bill' : 'Create H & T Bill'}
               </h2>
             </div>
           </div>
@@ -583,14 +592,14 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
               </h3>
               <div>
                 <label className="block text-[10.5px] font-semibold text-slate-600 mb-1">
-                  Invoice Number
+                  {isProforma ? 'Proforma Number' : 'Invoice Number'}
                 </label>
                 <input
                   type="text"
                   value={invoiceNumber}
                   onChange={(e) => setInvoiceNumber(e.target.value)}
                   className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-slate-900 focus:ring-2 focus:ring-red-500/20 focus:border-red-600"
-                  placeholder="Auto-generated (e.g. MSK/HT/2026-27/001)"
+                  placeholder={isProforma ? 'Auto-generated (e.g. MSK/PI/2026-27/001)' : 'Auto-generated (e.g. MSK/HT/2026-27/001)'}
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -1309,14 +1318,18 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
               type="button"
               disabled={saving}
               onClick={() => handleSaveInvoice('FINALIZED')}
-              className="flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-500 rounded-xl transition-colors shadow-md shadow-red-900/20"
+              className={`flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white rounded-xl transition-colors shadow-md ${
+                isProforma
+                  ? 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-900/20'
+                  : 'bg-red-600 hover:bg-red-500 shadow-red-900/20'
+              }`}
             >
               {saving ? (
-                <span>Generating Invoice...</span>
+                <span>Generating {isProforma ? 'Proforma...' : 'Invoice...'}</span>
               ) : (
                 <>
                   <CheckCircle className="w-4 h-4" />
-                  <span>Generate & Preview H & T Bill</span>
+                  <span>{isProforma ? 'Generate & Preview Proforma Bill' : 'Generate & Preview H & T Bill'}</span>
                 </>
               )}
             </button>

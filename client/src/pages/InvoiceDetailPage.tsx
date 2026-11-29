@@ -269,7 +269,7 @@ export const InvoiceDetailPage: React.FC<InvoiceDetailPageProps> = ({
           companySettings={settings}
           displayMode="inline"
         />
-      ) : invoice.billType === 'HT_BILL' ? (
+      ) : invoice.billType === 'HT_BILL' || invoice.billType === 'PROFORMA' ? (
         <HtBillPrintView
           invoice={invoice}
           isOpen={true}

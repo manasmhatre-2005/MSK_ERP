@@ -85,7 +85,7 @@ export interface User {
 
 export type Currency = 'INR' | 'USD';
 
-export type BillType = 'EMPTY_CONTAINER' | 'CREDIT_NOTE' | 'HT_BILL' | 'FORWARDING';
+export type BillType = 'EMPTY_CONTAINER' | 'CREDIT_NOTE' | 'HT_BILL' | 'FORWARDING' | 'PROFORMA';
 
 export interface BillTypeOption {
   id: BillType;
@@ -325,7 +325,7 @@ export interface PartyCharge {
   chargeMasterId?: string | null;
   chargeMaster?: ChargeMaster | null;
   chargeName: string;
-  billFormat: 'ALL' | 'HT_BILL' | 'EMPTY_CONTAINER' | 'FORWARDING' | 'CREDIT_NOTE';
+  billFormat: 'ALL' | 'HT_BILL' | 'EMPTY_CONTAINER' | 'FORWARDING' | 'CREDIT_NOTE' | 'PROFORMA';
   description?: string | null;
   rate: number;
   unit: string;

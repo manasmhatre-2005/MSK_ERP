@@ -55,7 +55,7 @@ export const PartyDetailPage: React.FC<PartyDetailPageProps> = ({
     id?: string;
     chargeMasterId?: string;
     chargeName: string;
-    billFormat: 'ALL' | 'HT_BILL' | 'EMPTY_CONTAINER' | 'FORWARDING' | 'CREDIT_NOTE';
+    billFormat: 'ALL' | 'HT_BILL' | 'EMPTY_CONTAINER' | 'FORWARDING' | 'CREDIT_NOTE' | 'PROFORMA';
     description: string;
     rate: number;
     unit: string;
@@ -440,6 +440,8 @@ export const PartyDetailPage: React.FC<PartyDetailPageProps> = ({
                               ? 'emerald'
                               : pc.billFormat === 'HT_BILL'
                               ? 'blue'
+                              : pc.billFormat === 'PROFORMA'
+                              ? 'purple'
                               : pc.billFormat === 'FORWARDING'
                               ? 'purple'
                               : pc.billFormat === 'CREDIT_NOTE'
@@ -869,6 +871,7 @@ export const PartyDetailPage: React.FC<PartyDetailPageProps> = ({
                   <option value="ALL">All Bill Formats</option>
                   <option value="EMPTY_CONTAINER">Empty Container Bill</option>
                   <option value="HT_BILL">H & T Bill</option>
+                  <option value="PROFORMA">Proforma Bill</option>
                   <option value="FORWARDING">Forwarding Bill</option>
                   <option value="CREDIT_NOTE">Credit Note</option>
                 </select>

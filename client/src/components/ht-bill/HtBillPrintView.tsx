@@ -165,9 +165,9 @@ export const HtBillPrintView: React.FC<HtBillPrintViewProps> = ({
     ? invoice.items
     : [
         { srNo: 1, description: 'Ocean Freight Charges (Base Carrier Contracted Rates)', hsnSacCode: '996521', rate: 140000, quantity: 2, taxableValue: 280000 },
-        { srNo: 2, description: 'Empty Container Depot Supervision & Detention Fees (Total 7 Days)', hsnSacCode: '996719', rate: 1200, quantity: 7, taxableValue: 8400 },
-        { srNo: 3, description: 'Cargo Staging & Warehouse Handling (Cargo Days: Total 8 Days)', hsnSacCode: '996729', rate: 2500, quantity: 8, taxableValue: 20000 },
-        { srNo: 4, description: 'Loaded Ground Rent & Port Terminal Storage (Loaded Days: Total 9 Days)', hsnSacCode: '996711', rate: 1800, quantity: 9, taxableValue: 16200 },
+        { srNo: 2, description: 'Empty Container Depot Supervision & Detention Fees', hsnSacCode: '996719', rate: 1200, quantity: 7, taxableValue: 8400 },
+        { srNo: 3, description: 'Cargo Staging & Warehouse Handling', hsnSacCode: '996729', rate: 2500, quantity: 8, taxableValue: 20000 },
+        { srNo: 4, description: 'Loaded Ground Rent & Port Terminal Storage', hsnSacCode: '996711', rate: 1800, quantity: 9, taxableValue: 16200 },
         { srNo: 5, description: 'Terminal Handling Charges (THC) & Origin Drayage Services', hsnSacCode: '996713', rate: 18500, quantity: 2, taxableValue: 37000 },
       ];
 
@@ -190,6 +190,10 @@ export const HtBillPrintView: React.FC<HtBillPrintViewProps> = ({
     formattedWords = `${formattedWords} Only`;
   }
 
+  const isProforma = invoice.billType === 'PROFORMA' || invoice.invoiceNumber?.startsWith('MSK/PI');
+  const headingText = isProforma ? 'PROFORMA BILL' : 'H&T BILL';
+  const numberLabel = isProforma ? 'Proforma No: ' : 'Invoice No: ';
+
   const sheetInner = (
     <div className="relative overflow-hidden w-full h-full space-y-0">
       {/* Subtle Centered Official MSK Logo Watermark (Behind all content) */}
@@ -207,10 +211,10 @@ export const HtBillPrintView: React.FC<HtBillPrintViewProps> = ({
 
       <div className="border-x border-b border-slate-900 bg-slate-50/90 px-3 py-1.5 grid grid-cols-12 items-center text-[10px]">
         <div className="col-span-3 font-black text-slate-950 uppercase text-xs">
-          TAX INVOICE
+          {headingText}
         </div>
         <div className="col-span-3">
-          <span className="text-slate-500 font-bold">Invoice No: </span>
+          <span className="text-slate-500 font-bold">{numberLabel}</span>
           <span className="font-mono text-red-700 font-black">{invoice.invoiceNumber}</span>
         </div>
         <div className="col-span-3">
@@ -513,10 +517,13 @@ export const HtBillPrintView: React.FC<HtBillPrintViewProps> = ({
         <div className="border border-slate-900 grid grid-cols-12 items-center p-2.5">
           <div className="col-span-7 text-[9px] text-slate-500">
             <p className="font-semibold text-slate-700">
-              Generated System Stamp: <span className="font-mono text-slate-900">MSK ERP Verified Authentic</span>
+              Generated System Stamp:{' '}
+              <span className="font-mono text-slate-900">
+                {isProforma ? 'MSK ERP Proforma Document (Estimate)' : 'MSK ERP Verified Authentic'}
+              </span>
             </p>
             <p className="text-[8px] font-mono mt-0.5">
-              Ref: {invoice.verificationToken?.slice(0, 16).toUpperCase() || 'GENUINE-RECORD'}
+              Ref: {invoice.verificationToken?.slice(0, 16).toUpperCase() || (isProforma ? 'PROFORMA-RECORD' : 'GENUINE-RECORD')}
             </p>
           </div>
           <div className="col-span-5 text-center space-y-1">

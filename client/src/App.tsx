@@ -3,6 +3,7 @@ import { useAuth, AuthProvider } from './context/AuthContext';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { BillTypeSelectionModal } from './components/invoice/BillTypeSelectionModal';
+import { HtBillTypeOptionModal } from './components/ht-bill/HtBillTypeOptionModal';
 import { Modal } from './components/common/Modal';
 
 // Synchronous core entrypoint (always instant on initial paint)
@@ -102,6 +103,8 @@ const MainApp: React.FC = () => {
   const [selectedBillType, setSelectedBillType] = useState<BillType | null>(null);
   const [isInvoiceWizardOpen, setIsInvoiceWizardOpen] = useState(false);
   const [isCreditNoteFormOpen, setIsCreditNoteFormOpen] = useState(false);
+  const [isHtOptionModalOpen, setIsHtOptionModalOpen] = useState(false);
+  const [htDocumentType, setHtDocumentType] = useState<'HT_BILL' | 'PROFORMA'>('HT_BILL');
   const [isHtBillFormOpen, setIsHtBillFormOpen] = useState(false);
   const [isEmptyContainerFormOpen, setIsEmptyContainerFormOpen] = useState(false);
   const [isForwardingBillFormOpen, setIsForwardingBillFormOpen] = useState(false);
@@ -356,6 +359,9 @@ const MainApp: React.FC = () => {
     } else if (billType === 'CREDIT_NOTE') {
       setIsCreditNoteFormOpen(true);
     } else if (billType === 'HT_BILL') {
+      setIsHtOptionModalOpen(true);
+    } else if (billType === 'PROFORMA') {
+      setHtDocumentType('PROFORMA');
       setIsHtBillFormOpen(true);
     } else if (billType === 'FORWARDING') {
       setIsForwardingBillFormOpen(true);
@@ -373,6 +379,9 @@ const MainApp: React.FC = () => {
     } else if (billType === 'CREDIT_NOTE') {
       setIsCreditNoteFormOpen(true);
     } else if (billType === 'HT_BILL') {
+      setIsHtOptionModalOpen(true);
+    } else if (billType === 'PROFORMA') {
+      setHtDocumentType('PROFORMA');
       setIsHtBillFormOpen(true);
     } else if (billType === 'FORWARDING') {
       setIsForwardingBillFormOpen(true);
@@ -386,7 +395,7 @@ const MainApp: React.FC = () => {
       setPrintableEmptyContainer(inv);
     } else if (inv.billType === 'CREDIT_NOTE') {
       setPrintableCreditNote(inv);
-    } else if (inv.billType === 'HT_BILL') {
+    } else if (inv.billType === 'HT_BILL' || inv.billType === 'PROFORMA') {
       setPrintableHtInvoice(inv);
     } else if (inv.billType === 'FORWARDING') {
       setPrintableForwardingInvoice(inv);
@@ -579,6 +588,17 @@ const MainApp: React.FC = () => {
         onSelectBillType={handleSelectBillType}
       />
 
+      {/* H&T Document Type Option Modal (1. H&T Bill vs 2. Proforma Bill) */}
+      <HtBillTypeOptionModal
+        isOpen={isHtOptionModalOpen}
+        onClose={() => setIsHtOptionModalOpen(false)}
+        onSelectOption={(opt) => {
+          setIsHtOptionModalOpen(false);
+          setHtDocumentType(opt);
+          setIsHtBillFormOpen(true);
+        }}
+      />
+
       {/* Invoice Creation Wizard Modal */}
       {isInvoiceWizardOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs p-2 sm:p-6 md:p-8">
@@ -613,12 +633,13 @@ const MainApp: React.FC = () => {
         />
       )}
 
-      {/* Dedicated H & T Bill Creation Form */}
+      {/* Dedicated H & T Bill / Proforma Bill Creation Form */}
       {isHtBillFormOpen && (
         <HtBillForm
           isOpen={isHtBillFormOpen}
           onClose={() => setIsHtBillFormOpen(false)}
           initialParty={prefilledPartyForWizard}
+          documentType={htDocumentType}
           onSuccess={(savedHt) => {
             setIsHtBillFormOpen(false);
             setInvoiceRefreshCounter((c) => c + 1);

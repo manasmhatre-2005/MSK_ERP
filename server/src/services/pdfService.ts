@@ -296,7 +296,7 @@ export class PDFService {
       return PDFService.generateCreditNotePDF(invoice, settings);
     }
 
-    if (invoice.billType === 'HT_BILL') {
+    if (invoice.billType === 'HT_BILL' || invoice.billType === 'PROFORMA') {
       return PDFService.generateHtBillPDF(invoice, settings);
     }
 
@@ -1749,13 +1749,18 @@ export class PDFService {
       console.error('Failed to generate QR code buffer for H&T Bill:', e);
     }
 
+    const isProforma = invoice.billType === 'PROFORMA' || invoice.invoiceNumber?.startsWith('MSK/PI');
+    const headingText = isProforma ? 'PROFORMA BILL' : 'H&T BILL';
+    const numberLabel = isProforma ? 'Proforma No: ' : 'Invoice No: ';
+    const docTitle = isProforma ? `Proforma Bill - ${invoice.invoiceNumber}` : `H & T Bill - ${invoice.invoiceNumber}`;
+
     return new Promise<Buffer>((resolve, reject) => {
       const doc = new PDFDocument({
         size: 'A4',
         margin: 18,
         compress: false,
         info: {
-          Title: `H & T Tax Invoice - ${invoice.invoiceNumber}`,
+          Title: docTitle,
           Author: settings?.companyName || 'MSK LOGISTIC SOLUTION',
         },
       });
@@ -1810,9 +1815,9 @@ export class PDFService {
         ? invoice.items
         : [
             { srNo: 1, description: 'Ocean Freight Charges (Base Carrier Contracted Rates)', hsnSacCode: '996521', rate: 140000, quantity: 2, taxableValue: 280000 },
-            { srNo: 2, description: 'Empty Container Depot Supervision & Detention Fees (Total 7 Days)', hsnSacCode: '996719', rate: 1200, quantity: 7, taxableValue: 8400 },
-            { srNo: 3, description: 'Cargo Staging & Warehouse Handling (Carting Days: Total 4 Days)', hsnSacCode: '996729', rate: 2500, quantity: 4, taxableValue: 10000 },
-            { srNo: 4, description: 'Loaded Ground Rent & Port Terminal Storage (Loaded Days: Total 7 Days)', hsnSacCode: '996711', rate: 1800, quantity: 7, taxableValue: 12600 },
+            { srNo: 2, description: 'Empty Container Depot Supervision & Detention Fees', hsnSacCode: '996719', rate: 1200, quantity: 7, taxableValue: 8400 },
+            { srNo: 3, description: 'Cargo Staging & Warehouse Handling', hsnSacCode: '996729', rate: 2500, quantity: 4, taxableValue: 10000 },
+            { srNo: 4, description: 'Loaded Ground Rent & Port Terminal Storage', hsnSacCode: '996711', rate: 1800, quantity: 7, taxableValue: 12600 },
             { srNo: 5, description: 'Terminal Handling Charges (THC) & Origin Drayage Services', hsnSacCode: '996713', rate: 18500, quantity: 2, taxableValue: 37000 },
           ];
 
@@ -1839,10 +1844,10 @@ export class PDFService {
 
       const stateDisplay = invoice.billToState ? `${invoice.billToState} (${invoice.billToStateCode || '27'})` : 'Maharashtra (27)';
 
-      doc.font('Helvetica-Bold').fontSize(8).fillColor(textDark)
-        .text('TAX INVOICE', leftX + 8, y + 5);
+      doc.font('Helvetica-Bold').fontSize(8.5).fillColor(textDark)
+        .text(headingText, leftX + 8, y + 5);
 
-      doc.font('Helvetica-Bold').fontSize(7.2).fillColor(textMuted).text('Invoice No: ', leftX + 90, y + 5, { continued: true })
+      doc.font('Helvetica-Bold').fontSize(7.2).fillColor(textMuted).text(numberLabel, leftX + 95, y + 5, { continued: true })
         .font('Helvetica-Bold').fillColor(mskRed).text(invoice.invoiceNumber, { continued: false });
 
       doc.font('Helvetica-Bold').fontSize(7.2).fillColor(textMuted).text('Date: ', leftX + 270, y + 5, { continued: true })
@@ -2227,8 +2232,11 @@ export class PDFService {
 
       // Left Stamp
       const tokenRef = invoice.verificationToken ? invoice.verificationToken.slice(0, 12).toUpperCase() : 'VERIFIED';
+      const stampText = isProforma
+        ? `Generated System Stamp: MSK ERP Proforma Document (Ref: ${tokenRef})`
+        : `Generated System Stamp: MSK ERP Verified Authentic (Ref: ${tokenRef})`;
       doc.font('Helvetica').fontSize(6.8).fillColor(textMuted)
-        .text(`Generated System Stamp: MSK ERP Verified Authentic (Ref: ${tokenRef})`, leftX + 8, y + 16, { width: 280 });
+        .text(stampText, leftX + 8, y + 16, { width: 280 });
 
       // Right Signatory
       const sigX = rightX - 190;
