@@ -114,7 +114,7 @@ export const HtBillTypeOptionModal: React.FC<HtBillTypeOptionModalProps> = ({
               </div>
             </button>
 
-            {/* Option 2: Proforma Bill */}
+            {/* Option 2: Proforma H&T Bill */}
             <button
               type="button"
               onClick={() => onSelectOption('PROFORMA')}
@@ -127,7 +127,7 @@ export const HtBillTypeOptionModal: React.FC<HtBillTypeOptionModalProps> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-bold text-slate-900 group-hover:text-indigo-800 transition-colors">
-                      2. Proforma Bill
+                      2. Proforma H&T Bill
                     </span>
                     <span className="text-[9.5px] font-bold text-indigo-800 bg-indigo-100 border border-indigo-200 px-2 py-0.5 rounded">
                       PROFORMA ESTIMATE
@@ -138,7 +138,7 @@ export const HtBillTypeOptionModal: React.FC<HtBillTypeOptionModalProps> = ({
                   </p>
                   <div className="flex items-center gap-2 mt-2 text-[10.5px] font-medium text-slate-600">
                     <CheckCircle className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                    <span>Heading: <strong className="text-slate-800 font-bold">PROFORMA BILL</strong></span>
+                    <span>Heading: <strong className="text-slate-800 font-bold">PROFORMA H&T BILL</strong></span>
                   </div>
                 </div>
               </div>

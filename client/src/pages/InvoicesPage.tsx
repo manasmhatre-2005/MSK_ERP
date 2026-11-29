@@ -387,7 +387,7 @@ export const InvoicesPage: React.FC<InvoicesPageProps> = ({
       case 'PROFORMA':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-indigo-100 text-indigo-800 border border-indigo-200">
-            <FileText className="w-2.5 h-2.5" /> Proforma Bill
+            <FileText className="w-2.5 h-2.5" /> Proforma H&T Bill
           </span>
         );
       case 'FORWARDING':

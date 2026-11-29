@@ -35,7 +35,7 @@ export const InvoicePrintView: React.FC<InvoicePrintViewProps> = ({
     if (!invoice.verificationToken) return;
     const origin = window.location.origin;
     const isLocal = origin.includes('localhost') || origin.includes('127.0.0.1');
-    const base = isLocal ? 'https://logistics-rouge-omega.vercel.app' : origin;
+    const base = isLocal ? 'https://msk-logisitics.vercel.app' : origin;
     const directPdfUrl = `${base}/bills/${invoice.verificationToken}.pdf`;
     QRCode.toDataURL(directPdfUrl, {
       width: 160,

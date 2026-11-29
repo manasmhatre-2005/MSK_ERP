@@ -554,14 +554,14 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
                     ? 'text-indigo-300 bg-indigo-950/80 border-indigo-700/50'
                     : 'text-red-300 bg-red-950/80 border-red-700/50'
                 }`}>
-                  {isProforma ? 'PROFORMA BILL (ESTIMATE)' : 'H&T BILL'}
+                  {isProforma ? 'PROFORMA H&T BILL' : 'H&T BILL'}
                 </span>
                 <span className="text-xs text-slate-300 font-medium">
-                  {isProforma ? 'Client Quotation & Advance Estimate' : 'Handling & Transportation'}
+                  {isProforma ? 'Proforma Quotation & Advance Estimate' : 'Handling & Transportation'}
                 </span>
               </div>
               <h2 className="text-lg font-black tracking-tight text-white mt-0.5">
-                {isProforma ? 'Create Proforma Bill' : 'Create H & T Bill'}
+                {isProforma ? 'Create Proforma H&T Bill' : 'Create H & T Bill'}
               </h2>
             </div>
           </div>
@@ -769,25 +769,8 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-slate-900 uppercase text-[11px] flex items-center gap-1.5">
                 <Truck className="w-3.5 h-3.5 text-red-600" />
-                <span>Shipment Reference</span>
+                <span>Shipment Reference Details</span>
               </h3>
-              {jobs.length > 0 && (
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] text-slate-500">Link from Job:</span>
-                  <select
-                    value={selectedJobId}
-                    onChange={(e) => handleSelectJob(e.target.value)}
-                    className="px-2 py-0.5 bg-white border border-slate-300 rounded text-[11px]"
-                  >
-                    <option value="">-- Manual Reference --</option>
-                    {jobs.map((j) => (
-                      <option key={j.id} value={j.id}>
-                        {j.jobNumber} {j.shipmentRef ? `(${j.shipmentRef})` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
               <div>
@@ -914,14 +897,14 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
                     <th className="p-2 border-r border-slate-700 w-28 text-center bg-slate-800">2. Carting Date</th>
                     <th className="p-2 border-r border-slate-700 w-28 text-center bg-slate-800">3. Stuffing Date</th>
                     <th className="p-2 border-r border-slate-700 w-28 text-center bg-slate-800">4. Loaded Out Date</th>
-                    <th className="p-2 border-r border-slate-700 w-24 text-center bg-slate-900">
-                      Empty Days<br/><span className="text-[8px] text-teal-300 font-normal">(Days)</span>
+                    <th className="p-2 border-r border-slate-700 w-28 text-center bg-slate-900">
+                      Empty Ground Rent Days
                     </th>
                     <th className="p-2 border-r border-slate-700 w-24 text-center bg-slate-900">
-                      Carting Days<br/><span className="text-[8px] text-teal-300 font-normal">(Days)</span>
+                      Carting Days
                     </th>
-                    <th className="p-2 border-r border-slate-700 w-24 text-center bg-slate-900">
-                      Loaded Days<br/><span className="text-[8px] text-teal-300 font-normal">(Days)</span>
+                    <th className="p-2 border-r border-slate-700 w-28 text-center bg-slate-900">
+                      Loaded Ground Rent Days
                     </th>
                     <th className="p-2 text-center w-10"></th>
                   </tr>
@@ -1329,7 +1312,7 @@ export const HtBillForm: React.FC<HtBillFormProps> = ({
               ) : (
                 <>
                   <CheckCircle className="w-4 h-4" />
-                  <span>{isProforma ? 'Generate & Preview Proforma Bill' : 'Generate & Preview H & T Bill'}</span>
+                  <span>{isProforma ? 'Generate & Preview Proforma H&T Bill' : 'Generate & Preview H & T Bill'}</span>
                 </>
               )}
             </button>

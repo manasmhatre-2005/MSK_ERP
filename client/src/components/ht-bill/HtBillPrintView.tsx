@@ -43,7 +43,7 @@ export const HtBillPrintView: React.FC<HtBillPrintViewProps> = ({
   const verifyToken = invoice.verificationToken;
   const origin = window.location.origin;
   const isLocal = origin.includes('localhost') || origin.includes('127.0.0.1');
-  const base = isLocal ? 'https://logistics-rouge-omega.vercel.app' : origin;
+  const base = isLocal ? 'https://msk-logisitics.vercel.app' : origin;
   const verifyUrl = verifyToken
     ? `${base}/bills/${verifyToken}.pdf`
     : `${base}/invoices`;
@@ -191,7 +191,7 @@ export const HtBillPrintView: React.FC<HtBillPrintViewProps> = ({
   }
 
   const isProforma = invoice.billType === 'PROFORMA' || invoice.invoiceNumber?.startsWith('MSK/PI');
-  const headingText = isProforma ? 'PROFORMA BILL' : 'H&T BILL';
+  const headingText = isProforma ? 'PROFORMA H&T BILL' : 'H&T BILL';
   const numberLabel = isProforma ? 'Proforma No: ' : 'Invoice No: ';
 
   const sheetInner = (
@@ -210,20 +210,20 @@ export const HtBillPrintView: React.FC<HtBillPrintViewProps> = ({
       />
 
       <div className="border-x border-b border-slate-900 bg-slate-50/90 px-3 py-1.5 grid grid-cols-12 items-center text-[10px]">
-        <div className="col-span-3 font-black text-slate-950 uppercase text-xs">
+        <div className={`${isProforma ? 'col-span-4' : 'col-span-3'} font-black text-slate-950 uppercase text-xs truncate`}>
           {headingText}
         </div>
-        <div className="col-span-3">
+        <div className={`${isProforma ? 'col-span-3' : 'col-span-3'}`}>
           <span className="text-slate-500 font-bold">{numberLabel}</span>
           <span className="font-mono text-red-700 font-black">{invoice.invoiceNumber}</span>
         </div>
-        <div className="col-span-3">
+        <div className={`${isProforma ? 'col-span-2' : 'col-span-3'}`}>
           <span className="text-slate-500 font-bold">Date: </span>
           <span className="font-semibold text-slate-900">{formatDate(invoice.invoiceDate)}</span>
         </div>
-        <div className="col-span-3 text-right">
+        <div className={`${isProforma ? 'col-span-3' : 'col-span-3'} text-right`}>
           <span className="text-slate-500 font-bold">Place of Supply: </span>
-          <span className="font-semibold text-slate-900">{invoice.billToState ? `${invoice.billToState} (Code ${invoice.billToStateCode || '27'})` : 'Maharashtra (Code 27)'}</span>
+          <span className="font-semibold text-slate-900">{invoice.billToState ? `${invoice.billToState} (${invoice.billToStateCode || '27'})` : 'Maharashtra (27)'}</span>
         </div>
       </div>
 
@@ -519,7 +519,7 @@ export const HtBillPrintView: React.FC<HtBillPrintViewProps> = ({
             <p className="font-semibold text-slate-700">
               Generated System Stamp:{' '}
               <span className="font-mono text-slate-900">
-                {isProforma ? 'MSK ERP Proforma Document (Estimate)' : 'MSK ERP Verified Authentic'}
+                {isProforma ? 'MSK ERP Proforma H&T Document (Estimate)' : 'MSK ERP Verified Authentic'}
               </span>
             </p>
             <p className="text-[8px] font-mono mt-0.5">
@@ -602,7 +602,7 @@ export const HtBillPrintView: React.FC<HtBillPrintViewProps> = ({
               className="flex items-center gap-1.5 border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5 text-slate-400" />
-              <span className="hidden sm:inline">{downloading ? 'Downloading...' : 'Download PDF'}</span>
+              <span className="hidden sm:inline">{downloading ? 'Downloading...' : isProforma ? 'Download Proforma H&T PDF' : 'Download H&T PDF'}</span>
               <span className="sm:hidden">{downloading ? '...' : 'PDF'}</span>
             </button>
 

@@ -164,7 +164,9 @@ export const HtBillVerificationPage: React.FC<HtBillVerificationPageProps> = ({ 
                     </span>
                   </div>
                   <h2 className="text-base font-bold tracking-tight mt-0.5">
-                    H & T Tax Invoice Verified Authentic
+                    {data.billType === 'PROFORMA' || data.invoiceNumber?.startsWith('MSK/PI')
+                      ? 'Proforma H&T Bill Verified Authentic'
+                      : 'H & T Bill Verified Authentic'}
                   </h2>
                 </div>
               </div>
@@ -175,7 +177,7 @@ export const HtBillVerificationPage: React.FC<HtBillVerificationPageProps> = ({ 
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 grid grid-cols-2 gap-3">
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                      Invoice Number
+                      {data.billType === 'PROFORMA' || data.invoiceNumber?.startsWith('MSK/PI') ? 'Proforma Number' : 'Invoice Number'}
                     </span>
                     <span className="text-sm font-black text-slate-900 font-mono">
                       {data.invoiceNumber}
@@ -187,7 +189,7 @@ export const HtBillVerificationPage: React.FC<HtBillVerificationPageProps> = ({ 
                     </span>
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-red-700 bg-red-100/70 px-2 py-0.5 rounded">
                       <Truck className="w-3.5 h-3.5" />
-                      H & T Bill
+                      {data.billType === 'PROFORMA' || data.invoiceNumber?.startsWith('MSK/PI') ? 'Proforma H&T Bill' : 'H & T Bill'}
                     </span>
                   </div>
 

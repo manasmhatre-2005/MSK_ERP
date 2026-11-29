@@ -1750,9 +1750,9 @@ export class PDFService {
     }
 
     const isProforma = invoice.billType === 'PROFORMA' || invoice.invoiceNumber?.startsWith('MSK/PI');
-    const headingText = isProforma ? 'PROFORMA BILL' : 'H&T BILL';
+    const headingText = isProforma ? 'PROFORMA H&T BILL' : 'H&T BILL';
     const numberLabel = isProforma ? 'Proforma No: ' : 'Invoice No: ';
-    const docTitle = isProforma ? `Proforma Bill - ${invoice.invoiceNumber}` : `H & T Bill - ${invoice.invoiceNumber}`;
+    const docTitle = isProforma ? `Proforma H&T Bill - ${invoice.invoiceNumber}` : `H & T Bill - ${invoice.invoiceNumber}`;
 
     return new Promise<Buffer>((resolve, reject) => {
       const doc = new PDFDocument({
@@ -1847,7 +1847,8 @@ export class PDFService {
       doc.font('Helvetica-Bold').fontSize(8.5).fillColor(textDark)
         .text(headingText, leftX + 8, y + 5);
 
-      doc.font('Helvetica-Bold').fontSize(7.2).fillColor(textMuted).text(numberLabel, leftX + 95, y + 5, { continued: true })
+      const numX = isProforma ? leftX + 118 : leftX + 90;
+      doc.font('Helvetica-Bold').fontSize(7.2).fillColor(textMuted).text(numberLabel, numX, y + 5, { continued: true })
         .font('Helvetica-Bold').fillColor(mskRed).text(invoice.invoiceNumber, { continued: false });
 
       doc.font('Helvetica-Bold').fontSize(7.2).fillColor(textMuted).text('Date: ', leftX + 270, y + 5, { continued: true })

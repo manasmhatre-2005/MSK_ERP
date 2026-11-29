@@ -871,7 +871,7 @@ export const PartyDetailPage: React.FC<PartyDetailPageProps> = ({
                   <option value="ALL">All Bill Formats</option>
                   <option value="EMPTY_CONTAINER">Empty Container Bill</option>
                   <option value="HT_BILL">H & T Bill</option>
-                  <option value="PROFORMA">Proforma Bill</option>
+                  <option value="PROFORMA">Proforma H&T Bill</option>
                   <option value="FORWARDING">Forwarding Bill</option>
                   <option value="CREDIT_NOTE">Credit Note</option>
                 </select>
